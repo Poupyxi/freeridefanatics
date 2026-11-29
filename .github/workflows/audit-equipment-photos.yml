@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ridersfanatics-equipment-photo-audit
@@ -49,7 +50,50 @@ jobs:
           python3 scripts/sync_notion.py
           test -s data/notion/riders.json
 
-      - name: Download the current Google Drive image library
+      - name: Locate the latest preproduction Drive snapshot
+        id: previous_snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run_id=""
+          while IFS= read -r candidate; do
+            artifact_id="$(gh api \
+              "/repos/$GITHUB_REPOSITORY/actions/runs/$candidate/artifacts?per_page=100" \
+              --jq '[.artifacts[] | select(.name == "validated-preproduction-snapshot" and .expired == false)][0].id // empty')"
+            if test -n "$artifact_id"; then
+              run_id="$candidate"
+              break
+            fi
+          done < <(gh api \
+            "/repos/$GITHUB_REPOSITORY/actions/runs?status=success&per_page=100" \
+            --jq '.workflow_runs[] | select(.event != "pull_request") | .id')
+          # Without a snapshot the audit still works: it downloads everything.
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+
+      - name: Load the previous Drive library as a download cache
+        if: steps.previous_snapshot.outputs.run_id != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: validated-preproduction-snapshot
+          path: ${{ runner.temp }}/previous-preproduction-snapshot
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ steps.previous_snapshot.outputs.run_id }}
+
+      - name: Extract the Drive download cache
+        if: steps.previous_snapshot.outputs.run_id != ''
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/drive-cache"
+          tar -xf "$RUNNER_TEMP/previous-preproduction-snapshot/validated-preproduction-snapshot.tar" \
+            -C "$RUNNER_TEMP/drive-cache" \
+            data/drive/live-image-manifest.json \
+            assets/img/drive-library \
+            || echo "The snapshot has no Drive library; every image will be downloaded."
+          rm -rf "$RUNNER_TEMP/previous-preproduction-snapshot"
+
+      - name: Synchronize the Google Drive image library (changed files only)
         env:
           GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON }}
           RF_IMAGE_LIBRARY: ${{ runner.temp }}/freeride-images
@@ -59,7 +103,9 @@ jobs:
           test -n "$GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON"
           python3 scripts/sync_drive_images.py \
             --output "$RF_IMAGE_LIBRARY" \
-            --manifest "$RUNNER_TEMP/drive-manifest.json"
+            --manifest "$RUNNER_TEMP/drive-manifest.json" \
+            --cache-dir "$RUNNER_TEMP/drive-cache/assets/img/drive-library" \
+            --cache-manifest "$RUNNER_TEMP/drive-cache/data/drive/live-image-manifest.json"
           test -s "$RUNNER_TEMP/drive-manifest.json"
 
       - name: Audit every equipment relation

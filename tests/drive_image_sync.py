@@ -84,6 +84,62 @@ class DriveImageSyncTests(unittest.TestCase):
         self.assertEqual(records[0]["path"], "PPInstaRiders/Rider.webp")
         self.assertEqual(records[0]["size"], 123)
 
+    def test_incremental_sync_downloads_only_changed_files(self):
+        import hashlib
+        import json
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            cache = root / "cache"
+            (cache / "PPInstaRiders").mkdir(parents=True)
+            (cache / "PPInstaRiders" / "same.webp").write_bytes(b"same")
+            (cache / "PPInstaRiders" / "old.webp").write_bytes(b"old")
+            manifest = root / "previous.json"
+            manifest.write_text(json.dumps({"files": [
+                {"path": "PPInstaRiders/same.webp", "drive_id": "same", "drive_md5": "m1",
+                 "sha256": hashlib.sha256(b"same").hexdigest(), "size": 4},
+                {"path": "PPInstaRiders/old.webp", "drive_id": "old", "drive_md5": "m2", "size": 3},
+            ]}), encoding="utf-8")
+            inventory = [
+                {"path": "PPInstaRiders/same.webp", "drive_id": "same", "mime_type": "image/webp",
+                 "modified_time": "t", "drive_md5": "m1", "size": 4},
+                {"path": "PPInstaRiders/old.webp", "drive_id": "old", "mime_type": "image/webp",
+                 "modified_time": "t", "drive_md5": "changed", "size": 3},
+                {"path": "Equipment/new.webp", "drive_id": "new", "mime_type": "image/webp",
+                 "modified_time": "t", "drive_md5": "m3", "size": 3},
+            ]
+            downloaded = []
+            original = sync_drive_images.download_file
+
+            def fake_download(_service, file_id, destination):
+                downloaded.append(file_id)
+                destination.write_bytes(file_id.encode("utf-8")[:3])
+
+            try:
+                sync_drive_images.download_file = fake_download
+                records, reused = sync_drive_images.sync_records(
+                    lambda: object(),
+                    inventory,
+                    root / "output",
+                    sync_drive_images.load_cache_index(cache, manifest),
+                    workers=2,
+                )
+            finally:
+                sync_drive_images.download_file = original
+            self.assertEqual(sorted(downloaded), ["new", "old"])
+            self.assertEqual(reused, 1)
+            self.assertEqual((root / "output" / "PPInstaRiders" / "same.webp").read_bytes(), b"same")
+            self.assertEqual([row["path"] for row in records], [row["path"] for row in inventory])
+            self.assertTrue(all(row["sha256"] for row in records))
+
+    def test_missing_cache_means_full_download(self):
+        self.assertEqual(sync_drive_images.load_cache_index(None, None), {})
+        with tempfile.TemporaryDirectory() as temporary:
+            self.assertEqual(
+                sync_drive_images.load_cache_index(Path(temporary) / "x", Path(temporary) / "y.json"),
+                {},
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

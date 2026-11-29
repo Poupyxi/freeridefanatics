@@ -85,6 +85,33 @@ EQUIP_MAX = 600
 JPEG_QUALITY = 82
 
 IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".avif")
+DRIVE_MANIFEST = os.environ.get(
+    "RF_DRIVE_MANIFEST", os.path.join(ROOT, "data", "drive", "live-image-manifest.json")
+)
+_LINKED_FILES = None
+
+
+def linked_drive_file(drive_id):
+    """Resolve a Drive file id set in Notion to its synchronized library file.
+
+    An explicit Notion link always wins over filename matching, which removes
+    duplicates and ambiguous matches. Unknown ids fall back to matching.
+    """
+    global _LINKED_FILES
+    if not drive_id:
+        return None
+    if _LINKED_FILES is None:
+        _LINKED_FILES = {}
+        try:
+            with open(DRIVE_MANIFEST, encoding="utf-8") as handle:
+                manifest = json.load(handle)
+        except (OSError, ValueError):
+            manifest = {}
+        for row in manifest.get("files") or []:
+            if row.get("drive_id") and row.get("path"):
+                _LINKED_FILES[row["drive_id"]] = os.path.join(LIBRARY, row["path"])
+    path = _LINKED_FILES.get(drive_id)
+    return path if path and os.path.isfile(path) else None
 
 # Library folder name -> category key used in riders.json. Keep the historical
 # Drive spellings as aliases: changing a folder name in Drive must not be a
@@ -380,7 +407,8 @@ def remove_equipment_format_siblings(path):
 
 # ---------------------------------------------------------------- riders
 
-def import_riders(riders, src_dir, out_dir, kind, square, force, dry, prune=False):
+def import_riders(riders, src_dir, out_dir, kind, square, force, dry, prune=False,
+                  link_field=None):
     """Match library files to riders by Instagram handle."""
     by_handle = {norm_handle(r["instagram"]): r for r in riders if r.get("instagram")}
     by_name = defaultdict(list)
@@ -396,6 +424,44 @@ def import_riders(riders, src_dir, out_dir, kind, square, force, dry, prune=Fals
     os.makedirs(out_dir, exist_ok=True)
     done, unmatched = [], []
     matched_slugs = set()
+
+    def write_portrait(rider, src, label):
+        dest = os.path.join(out_dir, f"{rider['slug']}.jpg")
+        if os.path.exists(dest) and not force:
+            return
+        if dry:
+            done.append(rider["slug"])
+            return
+        if force:
+            # A Drive refresh always writes the canonical JPEG. Remove older
+            # derived formats first: otherwise build.py can keep selecting a
+            # stale WebP/PNG ahead of the freshly imported PictureFaceRiders
+            # or PPInstaRiders image.
+            for extension in IMAGE_EXTS:
+                alternate = os.path.join(out_dir, f"{rider['slug']}{extension}")
+                if alternate != dest and os.path.isfile(alternate):
+                    os.remove(alternate)
+        try:
+            if square:
+                save_square(src, dest, AVATAR_SIZE)
+            else:
+                save_fitted(src, dest, ACTION_MAX)
+            done.append(rider["slug"])
+        except Exception as e:
+            print(f"  ! {label}: {e}")
+            unmatched.append(label)
+
+    # Riders whose Notion page links the exact Drive file skip matching.
+    linked = 0
+    if link_field:
+        for rider in riders:
+            src = linked_drive_file(rider.get(link_field))
+            if not src:
+                continue
+            linked += 1
+            matched_slugs.add(rider["slug"])
+            write_portrait(rider, src, os.path.basename(src))
+    linked_slugs = set(matched_slugs)
 
     for f in files:
         file_handle = rider_handle_from_filename(f)
@@ -416,32 +482,10 @@ def import_riders(riders, src_dir, out_dir, kind, square, force, dry, prune=Fals
         if not rider:
             unmatched.append(f)
             continue
+        if rider["slug"] in linked_slugs:
+            continue
         matched_slugs.add(rider["slug"])
-        dest = os.path.join(out_dir, f"{rider['slug']}.jpg")
-        if os.path.exists(dest) and not force:
-            continue
-        if dry:
-            done.append(rider["slug"])
-            continue
-        if force:
-            # A Drive refresh always writes the canonical JPEG. Remove older
-            # derived formats first: otherwise build.py can keep selecting a
-            # stale WebP/PNG ahead of the freshly imported PictureFaceRiders
-            # or PPInstaRiders image.
-            for extension in IMAGE_EXTS:
-                alternate = os.path.join(out_dir, f"{rider['slug']}{extension}")
-                if alternate != dest and os.path.isfile(alternate):
-                    os.remove(alternate)
-        src = os.path.join(src_dir, f)
-        try:
-            if square:
-                save_square(src, dest, AVATAR_SIZE)
-            else:
-                save_fitted(src, dest, ACTION_MAX)
-            done.append(rider["slug"])
-        except Exception as e:
-            print(f"  ! {f}: {e}")
-            unmatched.append(f)
+        write_portrait(rider, os.path.join(src_dir, f), f)
 
     no_photo = sorted(r["slug"] for r in riders if r["slug"] not in matched_slugs)
     if prune and force and not dry:
@@ -451,7 +495,8 @@ def import_riders(riders, src_dir, out_dir, kind, square, force, dry, prune=Fals
                 if os.path.isfile(stale):
                     os.remove(stale)
     verb = "would import" if dry else "imported"
-    print(f"{kind}: {len(matched_slugs)}/{len(riders)} riders matched, {len(done)} {verb}")
+    print(f"{kind}: {len(matched_slugs)}/{len(riders)} riders matched "
+          f"({linked} linked in Notion), {len(done)} {verb}")
     if unmatched:
         print(f"  unmatched files ({len(unmatched)}): {', '.join(unmatched)}")
     if no_photo:
@@ -697,6 +742,7 @@ def import_equipment(riders, force, dry):
 
     # every distinct product actually used by a rider
     products = {}
+    product_links = {}
     for r in riders:
         for item in rider_equipment_items(r):
             brand = item.get("brand") or ""
@@ -707,17 +753,26 @@ def import_equipment(riders, force, dry):
                 continue
             cat = item.get("category")
             products[(cat, brand, model)] = build.equip_image_slug(cat, brand, model)
+            if item.get("photo_drive_id"):
+                product_links.setdefault((cat, brand, model), item["photo_drive_id"])
 
     os.makedirs(OUT_EQUIP, exist_ok=True)
     imported, missing = [], []
     used_files = set()
+    linked_count = 0
 
     for (cat, brand, model), slug in sorted(products.items()):
         photo_brand, photo_model = PHOTO_ALIASES.get(
             (cat, norm_text(brand), norm_text(model)),
             (norm_text(brand), norm_text(model)),
         )
-        choice = pick_photo(index.get(cat, []), photo_brand, photo_model)
+        linked_path = linked_drive_file(product_links.get((cat, brand, model)))
+        if linked_path:
+            # The Notion product links the exact Drive file: no name matching.
+            linked_count += 1
+            choice = {"path": linked_path, "name": os.path.basename(linked_path)}
+        else:
+            choice = pick_photo(index.get(cat, []), photo_brand, photo_model)
         if not choice:
             missing.append(f"{slug}  ({cat}: {brand} {model})".strip())
             continue
@@ -794,8 +849,8 @@ def import_equipment(riders, force, dry):
 
     total_files = sum(len(v) for v in index.values())
     verb = "would import" if dry else "imported"
-    print(f"equipment: {len(products) - len(missing)}/{len(products)} products matched, "
-          f"{len(imported)} {verb}")
+    print(f"equipment: {len(products) - len(missing)}/{len(products)} products matched "
+          f"({linked_count} linked in Notion), {len(imported)} {verb}")
     print(f"  library: {total_files} files in tracked categories, {len(used_files)} used")
     if skipped_folders:
         detail = ", ".join(f"{n} ({c} files)" for n, c in skipped_folders)
@@ -898,11 +953,12 @@ def main():
     if dry:
         print("REPORT ONLY — no files written\n")
 
-    import_riders(riders, SRC_PP, OUT_PP, "avatars", True, force, dry, prune=True)
+    import_riders(riders, SRC_PP, OUT_PP, "avatars", True, force, dry, prune=True,
+                  link_field="photo_profile_drive_id")
     print()
     import_riders(
         riders, SRC_ACTION, OUT_ACTION, "page portraits", False, force, dry,
-        prune=True,
+        prune=True, link_field="photo_action_drive_id",
     )
     print()
     _, missing = import_equipment(riders, force, dry)

@@ -14,7 +14,9 @@ concurrency:
 
 jobs:
   site:
-    name: Validate production change
+    # Nom exigé par la protection de chaque branche : main -> « Validate production change »,
+    # preprod -> « Validate preproduction change » (mêmes vérifications dans les deux cas).
+    name: ${{ github.base_ref == 'preprod' && 'Validate preproduction change' || 'Validate production change' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

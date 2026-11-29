@@ -1,0 +1,366 @@
+[
+ {
+  "name": "Ana ALPHA",
+  "gender_category": "Women Elite",
+  "country": "France",
+  "country_code": "FRA",
+  "instagram": "ana_a",
+  "team": "Team One",
+  "equipment": [],
+  "competition_history": [
+   {
+    "year": 2026,
+    "event": "Leogang",
+    "category": "UCI MTB World Cup DH 2026",
+    "result": "1st",
+    "status": "Finisher",
+    "time": "3:01.250",
+    "participated": true,
+    "place": 1,
+    "points": 200,
+    "stages": {
+     "Qualifier": {
+      "result": "1st",
+      "status": "Finisher",
+      "time": "1:50.100",
+      "participated": true,
+      "place": 1,
+      "points": null
+     },
+     "Final": {
+      "result": "1st",
+      "status": "Finisher",
+      "time": "3:01.250",
+      "participated": true,
+      "place": 1,
+      "points": 200
+     }
+    }
+   },
+   {
+    "year": 2026,
+    "event": "Lenzerheide",
+    "category": "UCI MTB World Cup DH 2026",
+    "result": "2nd",
+    "status": "Finisher",
+    "time": "3:03.000",
+    "participated": true,
+    "place": 2,
+    "points": 160,
+    "stages": {
+     "Qualifier": {
+      "result": "4th",
+      "status": "Finisher",
+      "time": "1:52.000",
+      "participated": true,
+      "place": 4,
+      "points": null
+     },
+     "Final": {
+      "result": "2nd",
+      "status": "Finisher",
+      "time": "3:03.000",
+      "participated": true,
+      "place": 2,
+      "points": 160
+     }
+    }
+   }
+  ],
+  "discipline": "Bike Downhill",
+  "disciplines": [
+   "Bike Downhill"
+  ]
+ },
+ {
+  "name": "Bea BETA",
+  "gender_category": "Women Elite",
+  "country": "France",
+  "country_code": "FRA",
+  "instagram": "bea_b",
+  "team": "Team One",
+  "equipment": [],
+  "competition_history": [
+   {
+    "year": 2026,
+    "event": "Leogang",
+    "category": "UCI MTB World Cup DH 2026",
+    "result": "DNF",
+    "status": "DNF",
+    "time": null,
+    "participated": true,
+    "place": null,
+    "points": null,
+    "stages": {
+     "Qualifier": {
+      "result": "2nd",
+      "status": "Finisher",
+      "time": "1:51.000",
+      "participated": true,
+      "place": 2,
+      "points": null
+     },
+     "Final": {
+      "result": "DNF",
+      "status": "DNF",
+      "time": null,
+      "participated": true,
+      "place": null,
+      "points": null
+     }
+    }
+   },
+   {
+    "year": 2026,
+    "event": "Lenzerheide",
+    "category": "UCI MTB World Cup DH 2026",
+    "result": "1st",
+    "status": "Finisher",
+    "time": "3:00.900",
+    "participated": true,
+    "place": 1,
+    "points": 200,
+    "stages": {
+     "Qualifier": {
+      "result": "1st",
+      "status": "Finisher",
+      "time": "1:51.500",
+      "participated": true,
+      "place": 1,
+      "points": null
+     },
+     "Final": {
+      "result": "1st",
+      "status": "Finisher",
+      "time": "3:00.900",
+      "participated": true,
+      "place": 1,
+      "points": 200
+     }
+    }
+   }
+  ],
+  "discipline": "Bike Downhill",
+  "disciplines": [
+   "Bike Downhill"
+  ]
+ },
+ {
+  "name": "Carl CHARLIE",
+  "gender_category": "Men Elite",
+  "country": "France",
+  "country_code": "FRA",
+  "instagram": "carl_c",
+  "team": "Team Two",
+  "equipment": [],
+  "competition_history": [
+   {
+    "year": 2026,
+    "event": "Leogang",
+    "category": "UCI MTB World Cup DH 2026",
+    "result": "1st",
+    "status": "Finisher",
+    "time": "2:50.000",
+    "participated": true,
+    "place": 1,
+    "points": 200,
+    "stages": {
+     "Qualifier": {
+      "result": "1st",
+      "status": "Finisher",
+      "time": "1:40.000",
+      "participated": true,
+      "place": 1,
+      "points": null
+     },
+     "Final": {
+      "result": "1st",
+      "status": "Finisher",
+      "time": "2:50.000",
+      "participated": true,
+      "place": 1,
+      "points": 200
+     }
+    }
+   },
+   {
+    "year": 2026,
+    "event": "Lenzerheide",
+    "category": "UCI MTB World Cup DH 2026",
+    "result": "Q1 DNS",
+    "status": "DNS",
+    "time": null,
+    "participated": false,
+    "place": null,
+    "points": null,
+    "stages": {
+     "Qualifier": {
+      "result": "DNS",
+      "status": "DNS",
+      "time": null,
+      "participated": false,
+      "place": null,
+      "points": null
+     }
+    }
+   }
+  ],
+  "discipline": "Bike Downhill",
+  "disciplines": [
+   "Bike Downhill"
+  ]
+ },
+ {
+  "name": "Dan DELTA",
+  "gender_category": "Men Elite",
+  "country": "France",
+  "country_code": "FRA",
+  "instagram": "dan_d",
+  "team": "Team Two",
+  "equipment": [],
+  "competition_history": [
+   {
+    "year": 2026,
+    "event": "Leogang",
+    "category": "UCI MTB World Cup DH 2026",
+    "result": "3rd",
+    "status": "Finisher",
+    "time": "2:52.000",
+    "participated": true,
+    "place": 3,
+    "points": 140,
+    "stages": {
+     "Qualifier": {
+      "result": "2nd",
+      "status": "Finisher",
+      "time": "1:41.000",
+      "participated": true,
+      "place": 2,
+      "points": null
+     },
+     "Final": {
+      "result": "3rd",
+      "status": "Finisher",
+      "time": "2:52.000",
+      "participated": true,
+      "place": 3,
+      "points": 140
+     }
+    }
+   },
+   {
+    "year": 2026,
+    "event": "Lenzerheide",
+    "category": "UCI MTB World Cup DH 2026",
+    "result": "1st",
+    "status": "Finisher",
+    "time": "2:49.000",
+    "participated": true,
+    "place": 1,
+    "points": 200,
+    "stages": {
+     "Qualifier": {
+      "result": "3rd",
+      "status": "Finisher",
+      "time": "1:42.000",
+      "participated": true,
+      "place": 3,
+      "points": null
+     },
+     "Final": {
+      "result": "1st",
+      "status": "Finisher",
+      "time": "2:49.000",
+      "participated": true,
+      "place": 1,
+      "points": 200
+     }
+    }
+   }
+  ],
+  "discipline": "Bike Downhill",
+  "disciplines": [
+   "Bike Downhill"
+  ]
+ },
+ {
+  "name": "Eli ECHO",
+  "gender_category": "Men Elite",
+  "country": "France",
+  "country_code": "FRA",
+  "instagram": "eli_e",
+  "team": null,
+  "equipment": [],
+  "competition_history": [
+   {
+    "year": 2026,
+    "event": "Leogang",
+    "category": "UCI MTB World Cup DH 2026",
+    "result": "2nd",
+    "status": "Finisher",
+    "time": "2:51.000",
+    "participated": true,
+    "place": 2,
+    "points": 160,
+    "stages": {
+     "Qualifier": {
+      "result": "5th",
+      "status": "Finisher",
+      "time": "1:43.000",
+      "participated": true,
+      "place": 5,
+      "points": null
+     },
+     "Final": {
+      "result": "2nd",
+      "status": "Finisher",
+      "time": "2:51.000",
+      "participated": true,
+      "place": 2,
+      "points": 160
+     }
+    }
+   }
+  ],
+  "discipline": "Bike Downhill",
+  "disciplines": [
+   "Bike Downhill"
+  ]
+ },
+ {
+  "name": "Fay FOXTROT",
+  "gender_category": "Women Elite",
+  "country": "France",
+  "country_code": "FRA",
+  "instagram": "fay_f",
+  "team": "Team One",
+  "equipment": [],
+  "competition_history": [
+   {
+    "year": 2026,
+    "event": "Leogang",
+    "category": "UCI MTB World Cup DH 2026",
+    "result": "Q1 DNS",
+    "status": "DNS",
+    "time": null,
+    "participated": false,
+    "place": null,
+    "points": null,
+    "stages": {
+     "Qualifier": {
+      "result": "DNS",
+      "status": "DNS",
+      "time": null,
+      "participated": false,
+      "place": null,
+      "points": null
+     }
+    }
+   }
+  ],
+  "discipline": "Bike Downhill",
+  "disciplines": [
+   "Bike Downhill"
+  ]
+ }
+]

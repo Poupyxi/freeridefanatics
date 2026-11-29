@@ -1,0 +1,42 @@
+import Link from "next/link";
+import fs from "node:fs";
+import path from "node:path";
+import ConsentLink from "./ConsentLink";
+import { IS_PREPROD } from "@/lib/site";
+
+function lastUpdated(): { iso: string; label: string } {
+  let d = new Date();
+  try {
+    const meta = JSON.parse(fs.readFileSync(path.join(process.cwd(), "data/notion/sync-metadata.json"), "utf8"));
+    if (meta.generated_at) d = new Date(meta.generated_at);
+  } catch { /* pas de snapshot Notion : date du build */ }
+  return { iso: d.toISOString().slice(0, 10), label: d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) };
+}
+
+export default function SiteFooter() {
+  const u = lastUpdated();
+  return (
+    <footer>
+      <div className="wrap footer-row">
+        <Link className="footer-logo" href="/">
+          <span className="season-logo-pair">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="site-brand-logo" src="/img/brand/freeride-fanatics-summer.png" alt="" width={28} height={28} />
+          </span>
+          RIDERSFANATICS
+        </Link>
+        <nav className="footer-links" aria-label="Footer navigation">
+          <Link href="/riders">Riders</Link>
+          <Link href="/competitions">Competitions</Link>
+          <Link href="/equipment">Equipment</Link>
+          {IS_PREPROD && <Link href="/favorites">Favorites</Link>}
+          <Link href="/contact">Contact</Link>
+          <Link href="/privacy">Privacy</Link>
+          <ConsentLink className="footer-consent-link" />
+        </nav>
+        <span className="footer-copy">&copy; {new Date().getFullYear()} RidersFanatics</span>
+      </div>
+      <div className="wrap footer-updated">Last updated <time dateTime={u.iso}>{u.label}</time></div>
+    </footer>
+  );
+}

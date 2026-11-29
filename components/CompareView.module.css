@@ -1,0 +1,10 @@
+.empty { padding: 40px 0; display: grid; gap: 16px; justify-items: start; color: var(--muted); }
+.clear { margin-bottom: 12px; min-height: 44px; padding: 0 14px; background: none; border: 1px solid var(--line); cursor: pointer; font-family: var(--mono); font-size: .75rem; text-transform: uppercase; }
+.scroll { overflow-x: auto; border: 1px solid var(--line); background: var(--bg-card); }
+.table { border-collapse: collapse; width: 100%; min-width: 560px; }
+.table th, .table td { padding: 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.table thead th { display: table-cell; }
+.table thead th img { background: #fff; margin-bottom: 8px; }
+.table thead th button { display: block; margin-top: 8px; background: none; border: 0; text-decoration: underline; cursor: pointer; color: var(--muted); min-height: 32px; }
+.table tbody th { font-family: var(--mono); font-size: .75rem; text-transform: uppercase; color: var(--muted); width: 110px; }
+.table td a:not(:global(.btn)) { display: block; }

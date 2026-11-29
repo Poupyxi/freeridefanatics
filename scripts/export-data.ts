@@ -1,0 +1,239 @@
+// Publie les données lues à l'exécution par les pages : un JSON par rider + un index + les chemins du sitemap.
+//   node --conditions react-server --import tsx scripts/export-data.ts [dossier de sortie]
+// Sortie par défaut : out/data. Aucune page n'est générée : ajouter un rider dans Notion = un JSON de plus.
+import fs from "node:fs";
+import path from "node:path";
+import { getRiders, totalPoints } from "../lib/data/riders";
+import { getCompetitions, getRoundResults, getRounds } from "../lib/domain/competitions";
+import { standingsView } from "../lib/view/standings";
+import { categorySlug, equipmentImage, getCategories, prettifyCategory } from "../lib/domain/equipment";
+import { genderOf } from "../lib/domain/ladders";
+import { STAGES, compareRound, countsAsStart, hasPoints, historyPlace, resultStage, resultStatus, roundSortKey, stageSummary, timeValue, type Stage } from "../lib/domain/results";
+import { imageSet } from "../lib/images";
+import { SITE_URL } from "../lib/site";
+import type { BannerPart, EquipGroupView, EquipItemView, RiderIndex, RiderView } from "../lib/data/rider-view";
+import type { CompetitionIndex, CompetitionView, RoundResultRow, RoundResults, RoundTeamRow, StageView } from "../lib/data/competition-view";
+
+const out = path.resolve(process.argv[2] ?? "out/data");
+const ridersDir = path.join(out, "riders");
+fs.rmSync(ridersDir, { recursive: true, force: true });
+fs.mkdirSync(ridersDir, { recursive: true });
+
+const riders = getRiders();
+const write = (file: string, data: unknown) => fs.writeFileSync(file, JSON.stringify(data));
+
+const ordinal = (n: number) => { const t = ["th", "st", "nd", "rd"], v = n % 100; return n + (t[(v - 20) % 10] || t[v] || t[0]); };
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
+const mainModel = (d: string | null) => (d ?? "").split(";")[0].trim();
+
+// Groupes d'équipement de la fiche rider (EQUIP_GROUP_MAP / ORDER dans build.py)
+const GROUP_OF: Record<string, EquipGroupView["icon"]> = {
+  Frame: "Chassis", Fork: "Chassis", RearShock: "Chassis",
+  Handlebar: "Cockpit", Saddle: "Cockpit", DropperPost: "Cockpit", SeatClamp: "Cockpit", GRIP: "Cockpit", Stem: "Cockpit", Spacer: "Cockpit",
+  Crankset: "Drivetrain", Derailleur: "Drivetrain", BrakeLever: "Drivetrain", Disk: "Drivetrain", CHAIN: "Drivetrain",
+  Wheels: "Wheels & Tyres", Hub: "Wheels & Tyres", Tires: "Wheels & Tyres", Pedals: "Wheels & Tyres",
+  Helmet: "Protection", Protection: "Protection", Goggles: "Protection", Shoes: "Protection",
+};
+const GROUP_ORDER: EquipGroupView["icon"][] = ["Chassis", "Cockpit", "Drivetrain", "Wheels & Tyres", "Protection"];
+
+const compByName = new Map(getCompetitions().map((c) => [c.name, c]));
+const roundSlugs = new Map(getCompetitions().map((c) => [c.id, new Map(getRounds(c).map((x) => [x.event, x.slug]))]));
+const history = (r: (typeof riders)[number]) => r.competition_history;
+const places = (r: (typeof riders)[number]) => history(r).filter((h) => h.place).map((h) => h.place!).sort((a, b) => a - b);
+/** Classement de saison : points, countback des places, derniers points, nom (season_rank_key). */
+const rankKey = (a: (typeof riders)[number], b: (typeof riders)[number]) => {
+  const d = totalPoints(b) - totalPoints(a);
+  if (d) return d;
+  const pa = places(a), pb = places(b);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) { const x = pa[i] ?? Infinity, y = pb[i] ?? Infinity; if (x !== y) return x - y; }
+  const last = (r: (typeof riders)[number]) => [...history(r)].reverse().find((h) => h.points)?.points ?? 0;
+  return last(b) - last(a) || a.display_name.localeCompare(b.display_name);
+};
+const byGender = (g: string) => riders.filter((r) => genderOf(r.gender_category) === g).sort(rankKey);
+const field = { men: byGender("men"), women: byGender("women") };
+
+
+for (const r of riders) {
+  const gender = genderOf(r.gender_category);
+  const points = totalPoints(r);
+  const season = Math.max(...history(r).map((h) => h.year), r.season ?? new Date().getFullYear());
+  const hero = imageSet(`/img/riders-action/${r.slug}.jpg`, 900, 900, true);
+  const photo = imageSet(`/img/riders/${r.slug}.jpg`, 400, 400, true);
+  const handle = (r.instagram ?? "").replace(/^@/, "");
+  const bullets = (r.bio ?? "").split(" - ").map((p) => p.trim().replace(/^-+\s*|\s*-+$/g, "")).filter(Boolean);
+
+  // Équipement : bannière (cadre, fourche, amortisseur avec photo) puis groupes
+  const items = r.equipment.map((e) => {
+    const parts = (e.model_detail ?? "").split(";").map((x) => x.trim()).filter(Boolean);
+    return {
+      raw: e,
+      view: {
+        category: prettifyCategory(e.category), categorySlug: categorySlug(e.category),
+        title: [e.brand, parts[0]].filter(Boolean).join(" ") || "—",
+        detail: parts.slice(1).join(" · "),
+        image: equipmentImage(e.category, e.brand, e.model_detail, r.slug, r.display_name),
+        details: e.affiliate_link, amazon: e.amazon_link,
+      } as EquipItemView,
+    };
+  });
+  const bannerOf = (slot: BannerPart["slot"], category: string): { part: BannerPart; item: (typeof items)[number] } | null => {
+    const item = items.find((i) => i.raw.category === category && i.view.image);
+    if (!item) return null;
+    // Animation du cadre : contour qui se dessine, croquis, puis photo (fichiers produits par import_images.py).
+    const stem = item.view.image!.src.replace(/\?.*$/, "").replace(/^.*\//, "").replace(/\.[a-z]+$/i, "");
+    const sketch = `/img/equipment/reveal/${stem}-sketch.png`, draw = `/img/equipment/reveal/${stem}-draw.svg`;
+    const reveal = slot === "frame" && fs.existsSync(path.join("public", sketch)) && fs.existsSync(path.join("public", draw))
+      ? { sketch: imageSet(sketch, 600, 450, true)?.src ?? sketch, draw } : undefined;
+    return { part: { slot, category: item.view.category, title: item.view.title, image: item.view.image!, href: item.view.details, reveal }, item };
+  };
+  const frame = bannerOf("frame", "Frame");
+  const banner = frame ? [bannerOf("shock", "RearShock"), frame, bannerOf("fork", "Fork")].filter((b): b is NonNullable<typeof b> => !!b) : [];
+  const hidden = new Set(banner.map((b) => b.item));
+  const buckets = new Map<EquipGroupView["icon"], EquipItemView[]>();
+  const other: EquipItemView[] = [];
+  for (const it of items) {
+    if (hidden.has(it)) continue;
+    const g = GROUP_OF[it.raw.category];
+    if (g) buckets.set(g, [...(buckets.get(g) ?? []), it.view]); else other.push(it.view);
+  }
+  const groups: EquipGroupView[] = GROUP_ORDER.filter((g) => buckets.has(g)).map((g) => ({ name: g, icon: g, items: buckets.get(g)! }));
+  if (other.length) groups.push({ name: "Additional Kit", icon: "Other", items: other });
+
+  const catLabel = gender === "men" ? "Men Elite" : "Women Elite";
+  const rows = history(r).map((h) => {
+    const comp = compByName.get(h.category);
+    const roundSlug = comp ? roundSlugs.get(comp.id)?.get(h.event) : undefined;
+    const p = historyPlace(h, gender);
+    return {
+      year: h.year, event: h.event, href: comp && roundSlug ? `/competitions/${comp.id}/rounds/${roundSlug}` : null,
+      q: stageSummary(h, "Qualifier", gender), f: stageSummary(h, "Final", gender), points: h.points, competition: h.category,
+      cls: p != null && p <= 3 ? `podium p${p}` : "",
+    };
+  });
+  const comps = [...new Set(rows.map((x) => x.competition))].map((name) => ({ name, count: rows.filter((x) => x.competition === name).length }));
+  const related = field[gender].filter((x) => x !== r).slice(0, 4).map((x) => ({ slug: x.slug, name: x.display_name, team: x.team, points: totalPoints(x) }));
+
+  const description = `${r.display_name}${r.team ? ` (${r.team})` : ""}: full race setup, results and ${points} points.`;
+  const view: RiderView = {
+    discipline: "bike",
+    slug: r.slug, name: r.display_name, team: r.team, country: r.country, gender, category: catLabel, points,
+    hometown: r.hometown ?? null, age: r.age ?? null, born: r.date_of_birth ?? null,
+    instagram: handle ? { handle: `@${handle}`, url: `https://instagram.com/${handle}` } : null,
+    bullets, photo, hero, initials: initialsOf(r.display_name),
+    banner: banner.map((b) => b.part), groups,
+    flat: items.map((i) => ({ category: i.view.category, label: i.view.title })),
+    season,
+    results: { rows, competitions: comps }, related,
+    seo: {
+      title: `${r.display_name} — Bike Setup & Kit`, description, image: (hero ?? photo)?.src ?? "/img/og-default.png",
+      ld: {
+        "@context": "https://schema.org", "@type": "ProfilePage",
+        mainEntity: {
+          "@type": "Person", name: r.display_name, nationality: r.country,
+          ...(handle && { sameAs: [`https://instagram.com/${handle}`] }),
+          ...(r.team && { affiliation: { "@type": "SportsTeam", name: r.team } }),
+        },
+      },
+    },
+  };
+  write(path.join(ridersDir, `${r.slug}.json`), view);
+}
+
+const index: RiderIndex = {
+  generatedAt: new Date().toISOString(),
+  riders: riders.map((r) => ({
+    discipline: "bike" as const,
+    slug: r.slug, name: r.display_name, team: r.team, country: r.country, countryCode: r.country_code ?? null,
+    gender: genderOf(r.gender_category), category: genderOf(r.gender_category) === "men" ? "Men Elite" : "Women Elite",
+    points: totalPoints(r), photo: imageSet(`/img/riders/${r.slug}.jpg`, 400, 400, true), initials: initialsOf(r.display_name),
+  })),
+};
+write(path.join(ridersDir, "index.json"), index);
+
+/** title_with_site de build.py : première variante qui tient en 75 caractères avec « | RidersFanatics ». */
+const pick = (variants: string[]) => variants.find((v) => `${v} | RidersFanatics`.length <= 75) ?? variants[variants.length - 1];
+const fitMeta = (d: string) => (d.length <= 160 ? d : `${d.slice(0, 157).replace(/\s+\S*$/, "")}…`);
+
+// Compétitions : un JSON par compétition (aperçu, classements et résultats de chaque manche).
+const compsDir = path.join(out, "competitions");
+fs.rmSync(compsDir, { recursive: true, force: true });
+fs.mkdirSync(compsDir, { recursive: true });
+const competitions = getCompetitions();
+for (const c of competitions) {
+  const rounds = getRounds(c);
+  type Entry = ReturnType<typeof getRoundResults>[number];
+  const label = (ph: { result?: string | null; place?: number | null }, g: "men" | "women") => String(ph.result || (historyPlace(ph, g) != null ? ordinal(historyPlace(ph, g)!) : "") || "—");
+  const stageRows = (entries: Entry[], g: "men" | "women", stage: Stage): RoundResultRow[] =>
+    entries
+      .flatMap(({ rider, row }) => { const ph = resultStage(row, stage); return ph ? [{ rider, ph }] : []; })
+      .sort((a, b) => compareRound(roundSortKey(historyPlace(a.ph, g), resultStatus(a.ph), a.ph.points ?? null, a.rider.display_name), roundSortKey(historyPlace(b.ph, g), resultStatus(b.ph), b.ph.points ?? null, b.rider.display_name)))
+      .map(({ rider, ph }) => ({ slug: rider.slug, name: rider.display_name, team: rider.team, nation: rider.country_code ?? rider.country ?? "—", result: label(ph, g), time: timeValue(ph) || null, points: hasPoints(ph) ? ph.points! : null }));
+  const teamRows = (all: Entry[], stage: Stage): RoundTeamRow[] => {
+    const map = new Map<string, { points: number; riders: string[] }>();
+    for (const { rider, row } of all) {
+      if (!countsAsStart(row) || !(rider.team ?? "").trim() || /^privateer$/i.test(rider.team!.trim())) continue;
+      const ph = resultStage(row, stage);
+      if (!ph || !countsAsStart(ph)) continue;
+      const e = map.get(rider.team!.trim()) ?? { points: 0, riders: [] };
+      e.points += ph.points ?? 0; e.riders.push(rider.display_name); map.set(rider.team!.trim(), e);
+    }
+    const showPoints = [...map.values()].some((v) => v.points > 0);
+    return [...map.entries()].sort((a, b) => b[1].points - a[1].points || a[0].toLowerCase().localeCompare(b[0].toLowerCase()))
+      .map(([team, v], i) => ({ rank: i + 1, team, riders: v.riders, count: v.riders.length, points: showPoints ? v.points : null }));
+  };
+  const roundResults = (round: (typeof rounds)[number]): RoundResults => {
+    const men = getRoundResults(c, round, "men"), women = getRoundResults(c, round, "women"), all = [...men, ...women];
+    const available = STAGES.filter((st) => all.some((e) => resultStage(e.row, st) !== null));
+    const stages: Stage[] = available.length ? available : ["Final"];
+    const teamEntries = all.filter((e) => countsAsStart(e.row) && (e.rider.team ?? "").trim() && !/^privateer$/i.test(e.rider.team!.trim()));
+    const showTeams = all.length > 0 && teamEntries.length * 2 >= all.length;
+    const byStage = Object.fromEntries(stages.map((st): [Stage, StageView] => [st, { men: stageRows(men, "men", st), women: stageRows(women, "women", st), teams: showTeams ? teamRows(all, st) : [] }]));
+    return { stages, byStage, counts: { men: men.length, women: women.length } };
+  };
+  const winner = (g: "men" | "women", round: (typeof rounds)[number]) => {
+    const w = getRoundResults(c, round, g).find((x) => historyPlace(x.row, g) != null);
+    return w ? { slug: w.rider.slug, name: w.rider.display_name, result: String(w.row.result || ordinal(historyPlace(w.row, g)!) || "1st") } : null;
+  };
+  const sv = standingsView(c);
+  const leader = (r: (typeof sv.men)[number] | undefined) => (r ? { slug: r.slug, name: r.name, points: r.total } : null);
+  const view: CompetitionView = {
+    id: c.id, name: c.name, shortName: c.shortName, sport: c.sport, discipline: c.discipline, season: c.season,
+    rounds: rounds.map((r) => ({ slug: r.slug, name: r.name, event: r.event, place: r.place, month: r.month, index: r.index, winners: { men: winner("men", r), women: winner("women", r) } })),
+    overview: { events: rounds.length, ridersScored: sv.men.length + sv.women.length, teams: sv.teams.length, leaders: { men: leader(sv.men[0]), women: leader(sv.women[0]) } },
+    standings: sv,
+    results: Object.fromEntries(rounds.map((r) => [r.slug, roundResults(r)])),
+    seo: {
+      overview: { title: pick([`${c.name}: Results & Standings`, `${c.name}: Standings`, `${c.name}: Results`]), description: fitMeta(`Explore the ${c.name} results, standings, riders and equipment setups on RidersFanatics.`) },
+      standings: { title: pick([`${c.name}: Standings & Rankings`, `${c.name}: Standings`, `${c.name}: Rider Rankings`]), description: fitMeta(`Explore ${c.name} standings and rider rankings. Compare points, positions and recorded results on RidersFanatics.`) },
+      ...Object.fromEntries(rounds.map((r) => {
+        const series = c.name.replace(/\s*\b20\d{2}\b\s*$/, "");
+        const label = `${series} – ${r.event} ${c.season}`;
+        return [`round:${r.slug}`, {
+          title: pick([`${label}: Results & Rankings`, `${series} ${r.name} ${c.season}: Results & Rankings`, `${label}: Results`]),
+          description: fitMeta(`Find ${series} ${c.season} downhill details for ${r.event}. Explore results and rankings.`),
+        }];
+      })),
+    },
+  };
+  write(path.join(compsDir, `${c.id}.json`), view);
+}
+const compIndex: CompetitionIndex = {
+  generatedAt: new Date().toISOString(),
+  competitions: competitions.map((c) => { const sv = standingsView(c); return { id: c.id, name: c.name, shortName: c.shortName, sport: c.sport, discipline: c.discipline, season: c.season, rounds: getRounds(c).length, riders: sv.men.length + sv.women.length, teams: sv.teams.length }; }),
+};
+write(path.join(compsDir, "index.json"), compIndex);
+
+// Chemins pour sitemap.php (les riders y sont ajoutés depuis l'index, donc toujours à jour).
+write(path.join(out, "sitemap-paths.json"), {
+  site: SITE_URL,
+  static: [
+    "/", "/riders", "/standings", "/competitions", "/equipment", "/compare", "/contact",
+    "/about", "/methodology", "/data-license", "/affiliate-disclosure", "/privacy",
+    ...getCategories().map((c) => `/equipment/${c.slug}`),
+    ...getCompetitions().flatMap((c) => [`/competitions/${c.id}`, `/competitions/${c.id}/standings`, ...getRounds(c).map((x) => `/competitions/${c.id}/rounds/${x.slug}`)]),
+  ],
+  riders: riders.map((r) => `/riders/${r.slug}`),
+  guides: ["en", "fr", "de", "es", "it", "pt", "nl", "pl", "ja", "zh-cn"].map((l) => `/guides/${l}`),
+});
+console.log(`export-data: ${riders.length} riders, ${competitions.length} competitions -> ${out}`);

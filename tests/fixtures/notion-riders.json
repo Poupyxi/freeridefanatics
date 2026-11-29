@@ -1,0 +1,5 @@
+[
+  {"name": "Max ALRAN", "gender_category": "Men Elite", "country": "France", "instagram": "max_alran_5", "team": "Commençal/Muc-Off by Riding Addiction", "equipment": [], "competition_history": [{"year": 2026, "event": "Leogang", "category": "UCI MTB World Cup DH 2026", "result": "3rd", "status": "Finisher", "place": 3, "points": 140, "participated": true, "stages": {"Final": {"place": 3, "points": 140}}}]},
+  {"name": "Marine CABIROU", "gender_category": "Women Elite", "country": "France", "instagram": "unknown_handle", "team": null, "competition_history": []},
+  {"name": "Marine CABIROU", "gender_category": "Women Elite", "country": "France", "instagram": "other_handle", "team": null}
+]

@@ -1,0 +1,50 @@
+import type { ImageSet } from "@/lib/images";
+
+/** Contrat du JSON publié pour chaque rider : /data/riders/<slug>.json (lu par le gabarit, jamais pré-rendu). */
+export interface EquipItemView {
+  category: string;
+  categorySlug: string;
+  title: string;
+  detail: string;
+  image: ImageSet | null;
+  details: string | null;
+  amazon: string | null;
+}
+export interface BannerPart { slot: "frame" | "fork" | "shock"; category: string; title: string; image: ImageSet; href: string | null; reveal?: { sketch: string; draw: string } }
+export interface EquipGroupView { name: string; icon: "Chassis" | "Cockpit" | "Drivetrain" | "Wheels & Tyres" | "Protection" | "Other"; items: EquipItemView[] }
+/** Une ligne de résultats : phases Qualifier et Final côte à côte, lien vers la page de la manche si elle existe. */
+export interface StageCell { label: string; points: number | null }
+export interface ResultRow { year: number; event: string; href: string | null; q: StageCell; f: StageCell; points: number | null; cls: string; competition: string }
+export interface RiderView {
+  discipline: "bike" | "ski" | "snowboard";
+  slug: string;
+  name: string;
+  team: string | null;
+  country: string | null;
+  gender: "men" | "women";
+  category: string;
+  points: number;
+  hometown: string | null;
+  age: number | null;
+  born: string | null;
+  instagram: { handle: string; url: string } | null;
+  bullets: string[];
+  photo: ImageSet | null;
+  hero: ImageSet | null;
+  initials: string;
+  banner: BannerPart[];
+  groups: EquipGroupView[];
+  flat: { category: string; label: string }[];
+  season: number;
+  results: { rows: ResultRow[]; competitions: { name: string; count: number }[] };
+  related: { slug: string; name: string; team: string | null; points: number }[];
+  seo: { title: string; description: string; image: string; ld: Record<string, unknown> };
+}
+
+/** Ligne de /data/riders/index.json : de quoi afficher la grille et filtrer sans charger chaque fiche. */
+export interface RiderIndexRow {
+  discipline: "bike" | "ski" | "snowboard";
+  slug: string; name: string; team: string | null; country: string | null; countryCode: string | null;
+  gender: "men" | "women"; category: string; points: number; photo: ImageSet | null; initials: string;
+}
+export interface RiderIndex { generatedAt: string; riders: RiderIndexRow[] }

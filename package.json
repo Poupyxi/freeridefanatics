@@ -1,0 +1,35 @@
+{
+  "name": "riderfanatics",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build && npm run data:export && node scripts/postbuild.mjs",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "vitest run",
+    "images": "node scripts/optimize-images.mjs",
+    "data:sync": "node scripts/sync-from-pipeline.mjs",
+    "typecheck": "next typegen && tsc --noEmit",
+    "data:export": "node --conditions react-server --import tsx scripts/export-data.ts",
+    "serve": "php -S 127.0.0.1:8130 -t out scripts/dev-router.php",
+    "start:local": "npm run build && npm run serve"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.15",
+    "typescript": "^5",
+    "vitest": "^3.2.7"
+  }
+}

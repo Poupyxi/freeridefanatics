@@ -9,6 +9,7 @@ Require valid-user
 
 RewriteEngine On
 RewriteRule ^contact-submit\.php$ - [R=404,L]
+RewriteRule ^guides/(?:fr|de|es|it|pt|nl|pl|ja|zh-cn)(?:/.*)?$ /guides/en/ [R=301,L,NE,QSD]
 # Redirect the incomplete legacy UCI pages to their complete Notion-backed
 # Qualifier / Final counterparts.
 RewriteRule ^competitions/uci-mtb-world-cup-dh-2026/rounds/mona-yongpyong-south-korea-may\.html$ /competitions/uci-mtb-world-cup-dh-2026/rounds/mona-yongpyong.html [R=301,L,NE]

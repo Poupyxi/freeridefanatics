@@ -10,6 +10,8 @@ RewriteRule ^index\.html$ https://ridersfanatics.com/ [R=301,L,NE]
 # under /guides/<language>/; every other document has one canonical URL.
 RewriteCond %{QUERY_STRING} (^|&)lang=(?:en|fr|de|es|it|pt|nl|pl|ja|zh-cn)(?:&|$) [NC]
 RewriteRule ^ https://ridersfanatics.com%{REQUEST_URI} [R=301,L,NE,QSD]
+# The site is English-only: retired translated guides point to the English guide.
+RewriteRule ^guides/(?:fr|de|es|it|pt|nl|pl|ja|zh-cn)(?:/.*)?$ https://ridersfanatics.com/guides/en/ [R=301,L,NE,QSD]
 # Retired paths found in Search Console: preserve their relevant destinations.
 RewriteRule ^competitions/uci(?:/index\.html|/?)$ /competitions/uci-mtb-world-cup-dh-2026.html [R=301,L,NE,QSD]
 RewriteRule ^riders/facundo-descalzo\.html$ /riders/descalzo-facundo.html [R=301,L,NE]

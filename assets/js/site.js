@@ -310,38 +310,7 @@
     });
   });
 
-  // Languages have their own indexable guide URLs. Do not create translated
-  // query-string copies of every page: those URLs waste crawl budget and do
-  // not provide distinct server-rendered content to search engines.
-  safe('global-language-switcher', function(){
-    var footer = document.querySelector('footer .footer-links') || document.querySelector('footer');
-    if(!footer) return;
-
-    var languages = [
-      ['en', 'en', 'EN', 'English', '🇬🇧'],
-      ['fr', 'fr', 'FR', 'Français', '🇫🇷'],
-      ['es', 'es', 'ES', 'Español', '🇪🇸'],
-      ['zh-cn', 'zh-CN', 'ZH', '简体中文', '🇨🇳']
-    ];
-    var guideMatch = location.pathname.match(/\/guides\/([^/]+)\/?/);
-    if(guideMatch) return;
-    var activeCode = 'en';
-    var active = languages.filter(function(language){ return language[0] === activeCode; })[0] || languages[0];
-    var logo = document.querySelector('header .logo');
-    var siteRoot = logo ? new URL(logo.getAttribute('href'), document.baseURI) : new URL('./', document.baseURI);
-    var details = document.querySelector('.header-language');
-    if(!details){
-      details = document.createElement('details');
-      details.className = 'header-language';
-      details.innerHTML = '<summary aria-label="Change language"><span class="language-flag" aria-hidden="true">' + active[4] + '</span><span>' + active[2] + '</span><span aria-hidden="true">⌄</span></summary><div class="header-language-menu" translate="no">' + languages.map(function(language){
-        var current = language[0] === activeCode ? ' aria-current="page"' : '';
-        var guideUrl = new URL('guides/' + language[0] + '/', siteRoot);
-        return '<a href="' + guideUrl.href + '" hreflang="' + language[1] + '" lang="' + language[1] + '"' + current + '><span class="language-flag" aria-hidden="true">' + language[4] + '</span>' + language[3] + '</a>';
-      }).join('') + '</div>';
-    }
-    details.classList.add('footer-language');
-    footer.appendChild(details);
-  });
+  // The site is English-only: no language switcher.
 
   // Scroll-reveal
   safe('scroll-reveal', function(){

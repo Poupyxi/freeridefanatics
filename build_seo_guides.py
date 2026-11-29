@@ -61,7 +61,8 @@ LANGS = {
 "zh-cn": {"name":"简体中文","title":"世界杯速降山地车设定指南","meta":"了解UCI世界杯职业速降山地车的设定方法：车架、悬挂、刹车、轮组、轮胎以及车手的个性化选择。","label":"职业DH装备指南","lead":"世界杯速降山地车并不是简单的目录组装，而是一套根据车手、赛道、天气以及决定成绩的微小时间差进行调整的完整竞赛系统。","sections":[("世界杯设定有什么不同？",["职业速降车首先追求比赛速度下的可控性。车队需要平衡高速稳定、抓地力、制动支撑和转向灵活性。即使使用同一款车架，不同车手也可能选择不同尺码、悬挂调校和轮胎结构。","真正有价值的问题不只是哪个产品最好，而是为什么在特定条件下使用，以及整车各部分如何协同工作。"]),("车架与几何",["轴距、Reach、头管角度、后下叉长度和轮径共同影响稳定性与灵活性。许多竞赛车允许调整几何，或在前后29英寸与前29／后27.5英寸混合轮径之间选择。","最快的方案取决于车手身高、技术特点和赛道。"]),("悬挂：抓地、支撑与稳定",["前叉和后避震必须连续吸收冲击，同时避免过早用完行程。弹簧磅数决定基础支撑，压缩与回弹阻尼控制车身运动和冲击后的恢复。","气压、弹簧、垫片以及高速和低速阻尼都会随赛道调整。职业车手的数据提供背景参考，并不是通用推荐值。"]),("刹车、轮组与轮胎",["四活塞刹车和大尺寸碟片有助于控制长距离下坡产生的热量，但手感和线性同样重要。轮组需要兼顾抗冲击、精准和可维护性。","胎纹、橡胶配方、胎体和胎压决定抓地与滚动表现。湿滑树根、浮土和尖锐岩石需要完全不同的选择。"]),("操控区与传动",["车把宽度和升高量、把立、刹把角度、脚踏和曲柄长度共同决定骑行姿势与疲劳。DH传动更重视链条稳定、抗冲击和可靠变速。","职业车手的尺寸是很好的参考，但必须结合个人体型和骑行风格。"]),("RidersFanatics如何记录装备",["RidersFanatics将车手资料、比赛成绩和公开可识别的装备关联起来。我们根据车队、品牌和公开赛事信息更新已确认的变化。","原型产品和赛前临时调整很常见，因此每套设定都应视为特定时间点的记录，而不是永久规格。"])],"faq":[("职业DH装备适合普通车手吗？","很多产品可以使用，但职业设定不一定合适。应从品牌建议开始，再根据体重、水平和地形调整。"),("为什么每场比赛的设定会变化？","赛道速度、坡度、抓地和冲击强度不同，车队会调整几何、悬挂和轮胎。"),("积分最高的装备就是最好的吗？","不是。积分反映赛事中的使用和成绩，并非客观产品测试；赞助关系和使用人数也会影响排名。")],"cta1":"查看所有车手","cta2":"2026赛季排名","toc":"本指南内容","langlabel":"语言","updated":"编辑指南 · 2026年8月7日更新"}
 }
 
-ORDER = ["en","fr","de","es","it","pt","nl","pl","ja","zh-cn"]
+# English-only site: other guide languages are retired (301 to /guides/en/ in .htaccess).
+ORDER = ["en"]
 HREFLANG = {"zh-cn": "zh-CN"}
 LANGUAGE_FLAGS = {"en":"🇬🇧","fr":"🇫🇷","de":"🇩🇪","es":"🇪🇸","it":"🇮🇹","pt":"🇵🇹","nl":"🇳🇱","pl":"🇵🇱","ja":"🇯🇵","zh-cn":"🇨🇳"}
 SEO_TITLES = {
@@ -78,19 +79,13 @@ SEO_TITLES = {
 }
 
 def page(lang, d):
-    selector_languages = ("fr", "en", "es", "zh-cn") if IS_PREPROD else ORDER
     path = f"/guides/{lang}/"
-    alternates = "\n".join(f'<link rel="alternate" hreflang="{HREFLANG.get(code, code)}" href="{BASE}/guides/{code}/">' for code in ORDER)
-    alternates += f'\n<link rel="alternate" hreflang="x-default" href="{BASE}/guides/en/">'
+    alternates = ""
     article = {"@context":"https://schema.org","@type":"Article","headline":d["title"],"description":d["meta"],"inLanguage":HREFLANG.get(lang, lang),"dateModified":UPDATED,"author":{"@type":"Organization","name":"RidersFanatics"},"publisher":{"@type":"Organization","name":"RidersFanatics"},"mainEntityOfPage":BASE+path}
     faq = {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in d["faq"]]}
     breadcrumb = {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"RidersFanatics","item":BASE+"/"},{"@type":"ListItem","position":2,"name":d["title"],"item":BASE+path}]}
     sections = "\n".join(f'<section id="s{i}"><h2>{escape(h)}</h2>'+"".join(f'<p>{escape(p)}</p>' for p in ps)+"</section>" for i,(h,ps) in enumerate(d["sections"],1))
     toc = "".join(f'<a href="#s{i}">{escape(h)}</a>' for i,(h,_) in enumerate(d["sections"],1))
-    langs = "".join(f'<a href="../{code}/" hreflang="{HREFLANG.get(code, code)}"'+(' aria-current="page"' if code==lang else '')+f'>{escape(LANGS[code]["name"])}</a>' for code in selector_languages)
-    active_lang = "ZH" if lang == "zh-cn" else lang.upper()
-    header_langs = "".join(f'<a href="../{code}/" lang="{HREFLANG.get(code, code)}"'+(' aria-current="page"' if code==lang else '')+f'><span class="language-flag" aria-hidden="true">{LANGUAGE_FLAGS[code]}</span>{escape(LANGS[code]["name"])}</a>' for code in selector_languages)
-    language_switcher = f'<details class="header-language"><summary aria-label="Change language"><span class="language-flag" aria-hidden="true">{LANGUAGE_FLAGS[lang]}</span><span>{active_lang}</span><span aria-hidden="true">⌄</span></summary><div class="header-language-menu">{header_langs}</div></details>'
     season_switch = ""
     season_script = ""
     season_scope = ""
@@ -126,10 +121,10 @@ def page(lang, d):
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{BASE}/assets/img/og-default.png"><link rel="icon" href="../../assets/img/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="../../assets/img/brand/freeride-fanatics-summer-180.png"><script type="application/ld+json">{json.dumps(article,ensure_ascii=False)}</script><script type="application/ld+json">{json.dumps(faq,ensure_ascii=False)}</script><script type="application/ld+json">{json.dumps(breadcrumb,ensure_ascii=False)}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="../../assets/css/style.css?v=20260825-guide-flags"></head>
 <body class="guide-page"><a class="skip-link" href="#main-content">Skip to main content</a>
-<header><div class="wrap nav-row"><a class="logo" href="../../">{header_logo}RIDERSFANATICS</a><nav class="links" id="primary-navigation" aria-label="Primary navigation"><a href="../../competitions.html"{season_routes['competitions']}>Competitions</a><a href="../../riders.html#grid"{season_routes['riders']}>Riders</a><a href="../../equipment.html"{season_routes['equipment']}>Equipment</a><a href="../../#faq">FAQ</a></nav><div class="nav-icons">{season_switch}{language_switcher}<span class="icon-btn"{season_scope}>{RIDER_COUNT} Riders</span>{winter_counter}<button class="nav-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="primary-navigation"><span></span><span></span><span></span></button></div></div></header>
+<header><div class="wrap nav-row"><a class="logo" href="../../">{header_logo}RIDERSFANATICS</a><nav class="links" id="primary-navigation" aria-label="Primary navigation"><a href="../../competitions.html"{season_routes['competitions']}>Competitions</a><a href="../../riders.html#grid"{season_routes['riders']}>Riders</a><a href="../../equipment.html"{season_routes['equipment']}>Equipment</a><a href="../../#faq">FAQ</a></nav><div class="nav-icons">{season_switch}<span class="icon-btn"{season_scope}>{RIDER_COUNT} Riders</span>{winter_counter}<button class="nav-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="primary-navigation"><span></span><span></span><span></span></button></div></div></header>
 <main id="main-content"><article>{hero}
 <div class="wrap guide-layout"><div class="guide-content">{sections}<section class="guide-faq"><h2>FAQ</h2>{faqs}</section><div class="guide-callout"><strong>RidersFanatics</strong><p>{escape(d["lead"])}</p></div><div class="hero-ctas"><a class="btn btn-solid" href="../../riders.html#grid">{escape(d["cta1"])}</a><a class="btn" href="../../{STANDINGS}">{escape(d["cta2"])}</a></div></div>
-<aside class="guide-sidebar" aria-label="{escape(d["toc"],quote=True)}"><div class="guide-card"><h2>{escape(d["toc"])}</h2>{toc}</div><div class="guide-card"><h2>{escape(d["langlabel"])}</h2><div class="language-list">{langs}</div></div></aside></div></article></main>
+<aside class="guide-sidebar" aria-label="{escape(d["toc"],quote=True)}"><div class="guide-card"><h2>{escape(d["toc"])}</h2>{toc}</div></aside></div></article></main>
 <footer><div class="wrap footer-row"><a class="footer-logo" href="../../">{footer_logo}RIDERSFANATICS</a><nav class="footer-links" aria-label="Footer navigation"><a href="../../riders.html#grid"{season_routes['riders']}>Riders</a><a href="../../competitions.html"{season_routes['competitions']}>Competitions</a><a href="../../equipment.html"{season_routes['equipment']}>Equipment</a><a href="../../brands.html"{season_scope}>Brands</a><a href="../../contact.html">Contact</a><a href="../../privacy.html">Privacy</a></nav><span class="footer-copy">&copy; 2026 RidersFanatics</span></div><div class="wrap footer-updated">{escape(d["updated"])}</div></footer><script src="../../assets/js/site.js"></script>{season_script}</body></html>'''
 
 for code in ORDER:
@@ -160,13 +155,7 @@ for item in pages:
         url = BASE + "/" + rel[:-10]
     else:
         url = BASE + "/" + rel
-    if rel.startswith("guides/"):
-        links = "".join(
-            f'<xhtml:link rel="alternate" hreflang="{HREFLANG.get(code, code)}" href="{BASE}/guides/{code}/"/>'
-            for code in ORDER
-        ) + f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE}/guides/en/"/>'
-    else:
-        links = ""
+    links = ""
     xml_rows.append(f"<url><loc>{url}</loc>{links}</url>")
 (ROOT / "sitemap.xml").write_text(
     '<?xml version="1.0" encoding="UTF-8"?>\n'

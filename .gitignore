@@ -21,3 +21,10 @@ node_modules/
 .env
 .env.*
 !.env.example
+
+# Site images come from Google Drive at build time and are carried between
+# deployments by the validated snapshot artifact, never committed.
+assets/img/riders/
+assets/img/riders-action/
+assets/img/riders-drive/
+assets/img/equipment/

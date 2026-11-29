@@ -26,7 +26,7 @@ riders.html               — generated, do not hand-edit
 riders/{slug}.html        — generated, do not hand-edit
 equipment.html            — generated equipment directory
 equipment/{category}.html — generated category datasets and rider links
-guides/{language}/        — generated localized editorial SEO guides
+guides/en/                — generated English editorial SEO guide (site is English-only)
 sitemap.xml / robots.txt  — generated search-engine discovery files
 ```
 

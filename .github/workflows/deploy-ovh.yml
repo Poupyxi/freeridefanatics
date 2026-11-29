@@ -58,6 +58,7 @@ jobs:
           python3 tests/seo_priority_content.py
           node tests/footer-ad.test.js
           python3 tests/drive_image_sync.py
+          python3 tests/drive_library_prune.py
           python3 tests/deployment_delta.py
           python3 tests/deployment_health.py
           python3 tests/deployment_access_contract.py
@@ -275,6 +276,7 @@ jobs:
           rm -rf \
             assets/img/drive-library \
             assets/img/riders \
+            assets/img/riders-drive \
             assets/img/riders-action \
             assets/img/equipment \
             assets/img/brands \
@@ -287,6 +289,7 @@ jobs:
             data/drive-logo-manifest.json \
             assets/img/drive-library \
             assets/img/riders \
+            assets/img/riders-drive \
             assets/img/riders-action \
             assets/img/equipment \
             assets/img/brands \
@@ -349,6 +352,7 @@ jobs:
             data/deployment-health.json \
             assets/img/drive-library \
             assets/img/riders \
+            assets/img/riders-drive \
             assets/img/riders-action \
             assets/img/equipment \
             assets/img/brands \
@@ -616,7 +620,6 @@ jobs:
           set -euo pipefail
           curl --fail --silent --show-error --retry 5 --retry-delay 5 \
             https://ridersfanatics.com/ --output "$RUNNER_TEMP/live-index.html"
-          curl --fail --silent --show-error --retry 5 --retry-delay 5 https://ridersfanatics.com/assets/i18n/fr.json > /dev/null
           curl --fail --silent --show-error --retry 5 --retry-delay 5 https://ridersfanatics.com/notion-data-version.txt > /dev/null
           curl --fail --silent --show-error --retry 5 --retry-delay 5 https://ridersfanatics.com/drive-images-version.txt > /dev/null
           curl --fail --silent --show-error --retry 5 --retry-delay 5 https://ridersfanatics.com/drive-source-version.txt > /dev/null

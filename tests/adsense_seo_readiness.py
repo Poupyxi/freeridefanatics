@@ -23,7 +23,7 @@ for name in ("riders.html", "competitions.html", "brands.html"):
 for rider_page in (ROOT / "riders").glob("*.html"):
     source = rider_page.read_text(encoding="utf-8")
     empty = (
-        "No public palmarès on file yet." in source
+        "No public achievements on file yet." in source
         and "No public equipment spec on file yet" in source
         and "No 2026 results recorded yet." in source
     )

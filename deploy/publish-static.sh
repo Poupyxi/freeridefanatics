@@ -39,6 +39,9 @@ rsync -a "$SOURCE_DIR/" "$PUBLIC_DIR/" \
   $([[ "$BUILD_ENV" == "production" ]] && printf '%s' "--include=/contact-submit.php") \
   --exclude='*'
 
+# Unused Drive originals are build inputs only: publish just the ones pages use.
+python3 "$SOURCE_DIR/deploy/prune-drive-library.py" "$PUBLIC_DIR"
+
 if [[ "$BUILD_ENV" == "preprod" ]]; then
   cp "$SOURCE_DIR/deploy/preprod.htaccess" "$PUBLIC_DIR/.htaccess"
 

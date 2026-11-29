@@ -426,6 +426,27 @@ def team_season_assignments(link_pages, rider_ids, teams, seasons):
     }
 
 
+DRIVE_FILE_ID = re.compile(r"(?:/file/d/|/d/|[?&]id=)([A-Za-z0-9_-]{10,})")
+
+
+def drive_file_id(url: str | None) -> str | None:
+    """Extract a Google Drive file id from a link pasted in Notion.
+
+    Notion keeps only the link to the original file. The site never serves
+    Drive URLs: the build downloads the file once and publishes an optimized
+    copy on OVH.
+    """
+    if not url or not isinstance(url, str):
+        return None
+    candidate = url.strip()
+    match = DRIVE_FILE_ID.search(candidate)
+    if match:
+        return match.group(1)
+    if re.fullmatch(r"[A-Za-z0-9_-]{20,}", candidate):
+        return candidate
+    return None
+
+
 def instagram_handle(url: str | None) -> str | None:
     if not url:
         return None
@@ -868,6 +889,7 @@ def export(client: Notion):
             "model_detail": scalar_value(item, "Product") or "",
             "affiliate_link": scalar_value(item, "Link"),
             "amazon_link": None,
+            "photo_drive_id": drive_file_id(scalar_value(item, "Image Drive", "Photo file")),
         }
 
     equipment_by_rider = {}
@@ -982,6 +1004,9 @@ def export(client: Notion):
             "competition_memberships": season_memberships,
             "equipment": equipment_by_rider.get(identifier, []),
             "winter_equipment": winter_equipment_by_rider.get(identifier, []),
+            # Links to the original Drive files, set on the Notion rider page.
+            "photo_profile_drive_id": drive_file_id(scalar_value(item, "Photo profil")),
+            "photo_action_drive_id": drive_file_id(scalar_value(item, "Photo action")),
             "season": 2026,
         }
         frame = next((part for part in rider["equipment"] if part.get("category") == "Frame"), None)
@@ -1021,6 +1046,9 @@ def export(client: Notion):
         ))
         current["disciplines"] = merged_disciplines
         current["discipline"] = merged_disciplines[0] if merged_disciplines else ""
+        for photo_field in ("photo_profile_drive_id", "photo_action_drive_id"):
+            if not current.get(photo_field) and rider.get(photo_field):
+                current[photo_field] = rider[photo_field]
         team_history_rows = {
             (row.get("season"), row.get("team")): row
             for row in current.get("team_history", []) + rider.get("team_history", [])

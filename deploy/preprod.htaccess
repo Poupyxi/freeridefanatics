@@ -20,9 +20,8 @@ RewriteRule ^competitions/uci-mtb-world-cup-dh-2026/rounds/andorra-july\.html$ /
 # Preserve the former Cerro Abajo URLs after promoting Red Bull to a season.
 RewriteRule ^competitions/red-bull-cerro-abajo-2026\.html$ /competitions/redbull-2026/rounds/cerroabajo-2026.html [R=301,L,NE]
 RewriteRule ^competitions/red-bull-cerro-abajo-2026/.*$ /competitions/redbull-2026/rounds/cerroabajo-2026.html [R=301,L,NE]
-# Serve the translation catalogs and the public synchronization receipt. All
+# Serve the public synchronization receipt. All
 # other JSON files remain forbidden.
-RewriteRule ^assets/i18n/(de|es|fr|fr-overrides|it|ja|nl|pl|pt|zh-cn)\.json$ - [L,NC]
 RewriteRule ^notion-sync-metadata\.json$ - [L,NC]
 RewriteRule ^deployment-(?:health|manifest)\.json$ - [L,NC]
 RewriteRule \.json$ - [F,L,NC]

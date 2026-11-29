@@ -35,6 +35,7 @@ with tempfile.TemporaryDirectory() as temp:
                 "size": unchanged.stat().st_size,
             },
             "old.html": {"sha256": "1" * 64, "size": 3},
+            "assets/gone.webp": {"sha256": "4" * 64, "size": 3},
             "Old logo/Name with spaces.webp": {"sha256": "3" * 64, "size": 3},
             "../unsafe": {"sha256": "2" * 64, "size": 3},
         },
@@ -55,10 +56,19 @@ with tempfile.TemporaryDirectory() as temp:
     assert (delta / ".htaccess").is_file()
     assert (delta / "assets" / "Brand logo" / "Commençal (2026).webp").is_file()
     assert not (delta / "assets" / "photo.webp").exists()
+    retired = "".join(
+        f'rm -r -f "./guides/{lang}"\n'
+        for lang in ("de", "es", "fr", "it", "ja", "nl", "pl", "pt", "zh-cn")
+    )
+    # Folders that still hold a published file ("assets") are never removed.
     assert deletes.read_text(encoding="utf-8") == (
         'rm -f "./Old logo/Name with spaces.webp"\n'
+        'rm -f "./assets/gone.webp"\n'
         'rm -f "./old.html"\n'
-    )
+        'rm -r -f "./Old logo"\n'
+        'rm -r -f "./assets/i18n"\n'
+        + retired
+    ), deletes.read_text(encoding="utf-8")
     generated = json.loads((public / "deployment-manifest.json").read_text(encoding="utf-8"))
     assert set(generated["files"]) == {
         ".htaccess", "index.html", "assets/photo.webp",

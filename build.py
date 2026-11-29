@@ -398,7 +398,7 @@ def bio_bullets(bio):
 def rider_bio_html(bio, competition_history=None):
     """Render palmares with readable competition/result hierarchy."""
     if not bio:
-        return '<p class="rider-bio">No public palmarès on file yet.</p>'
+        return '<p class="rider-bio">No public achievements on file yet.</p>'
     normalized = str(bio).replace("\\r\\n", "\n").replace("\\n", "\n")
     # Notion rich-text exports can flatten bullet paragraphs into one line.
     # Recreate the known palmarès boundaries before parsing the hierarchy.
@@ -411,7 +411,7 @@ def rider_bio_html(bio, competition_history=None):
     raw_lines = [line.rstrip() for line in normalized.splitlines()]
     lines = [line for line in raw_lines if line.strip()]
     if not lines:
-        return '<p class="rider-bio">No public palmarès on file yet.</p>'
+        return '<p class="rider-bio">No public achievements on file yet.</p>'
 
     groups = []
     current = None
@@ -493,7 +493,7 @@ def rider_bio_html(bio, competition_history=None):
         else:
             markup.append(f'<li>{esc(group["label"])}</li>')
     return ('<div class="rider-bio rider-bio-structured"><h2 class="rider-palmares-title">'
-            f'Palmarès</h2><ul class="rider-palmares-list">{"".join(markup)}</ul></div>')
+            f'Achievements</h2><ul class="rider-palmares-list">{"".join(markup)}</ul></div>')
 
 def has_photo(slug):
     """Return the sharpest available portrait instead of a low-res thumbnail."""
@@ -1044,7 +1044,6 @@ def footer_html(asset_prefix, seasonal=None, include_page_ad=True):
 
 <script src="{asset_prefix}assets/js/promo-pool.js?v={BUILD_VERSION}"></script>
 <script src="{asset_prefix}assets/js/site.js?v={BUILD_VERSION}"></script>
-{f'<script src="{asset_prefix}assets/js/french-preview.js?v={BUILD_VERSION}"></script>' if IS_PREPROD else ''}
 {f'<script src="{asset_prefix}assets/js/season-routing.js?v={BUILD_VERSION}"></script>' if WINTER_ENABLED else ''}
 <script src="{asset_prefix}assets/js/footer-ad.js?v={BUILD_VERSION}" defer></script>
 </body>
@@ -1387,7 +1386,7 @@ def build_contact_page():
                             "contactPoint": {"@type": "ContactPoint",
                                              "contactType": "customer support",
                                              "email": CONTACT_EMAIL,
-                                             "availableLanguage": ["English", "French"]}}},
+                                             "availableLanguage": ["English"]}}},
             breadcrumb_schema([("Home", "/"), ("Contact", path)]),
         ],
     )
@@ -6036,9 +6035,6 @@ def main():
         guide_environment["RF_RIDER_COUNT"] = str(len(riders))
         guide_environment["RF_SITE_UPDATED"] = SITE_UPDATED
         subprocess.run([sys.executable, seo_builder], check=True, env=guide_environment)
-    i18n_normalizer = os.path.join(ROOT, "scripts", "normalize_i18n_catalogs.py")
-    if os.path.exists(i18n_normalizer):
-        subprocess.run([sys.executable, i18n_normalizer], check=True)
 
     ensure_accessibility_landmarks()
     ensure_ad_placement()

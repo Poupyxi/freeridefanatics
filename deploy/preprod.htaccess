@@ -9,7 +9,6 @@ Require valid-user
 
 RewriteEngine On
 RewriteRule ^contact-submit\.php$ - [R=404,L]
-RewriteRule ^guides/(?:fr|de|es|it|pt|nl|pl|ja|zh-cn)(?:/.*)?$ /guides/en/ [R=301,L,NE,QSD]
 # Redirect the incomplete legacy UCI pages to their complete Notion-backed
 # Qualifier / Final counterparts.
 RewriteRule ^competitions/uci-mtb-world-cup-dh-2026/rounds/mona-yongpyong-south-korea-may\.html$ /competitions/uci-mtb-world-cup-dh-2026/rounds/mona-yongpyong.html [R=301,L,NE]
@@ -21,9 +20,8 @@ RewriteRule ^competitions/uci-mtb-world-cup-dh-2026/rounds/andorra-july\.html$ /
 # Preserve the former Cerro Abajo URLs after promoting Red Bull to a season.
 RewriteRule ^competitions/red-bull-cerro-abajo-2026\.html$ /competitions/redbull-2026/rounds/cerroabajo-2026.html [R=301,L,NE]
 RewriteRule ^competitions/red-bull-cerro-abajo-2026/.*$ /competitions/redbull-2026/rounds/cerroabajo-2026.html [R=301,L,NE]
-# Serve the translation catalogs and the public synchronization receipt. All
+# Serve the public synchronization receipt. All
 # other JSON files remain forbidden.
-RewriteRule ^assets/i18n/(de|es|fr|fr-overrides|it|ja|nl|pl|pt|zh-cn)\.json$ - [L,NC]
 RewriteRule ^notion-sync-metadata\.json$ - [L,NC]
 RewriteRule ^deployment-(?:health|manifest)\.json$ - [L,NC]
 RewriteRule \.json$ - [F,L,NC]

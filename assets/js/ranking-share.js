@@ -226,7 +226,7 @@
     ctx.fillStyle='#a99f94';rightText(ctx,'RIDERSFANATICS.COM · '+(index+1)+' / '+count,1026,height-50,420,18,700);
     return canvas;
   }
-  const FR_MONTHS=['JANV.','FÉV.','MARS','AVR.','MAI','JUIN','JUIL.','AOÛT','SEPT.','OCT.','NOV.','DÉC.'];
+  const MONTHS=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
   function parseDay(value){
     const day=String(value||'').slice(0,10);
     if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||day.startsWith('9999-'))return null;
@@ -234,20 +234,20 @@
   }
   function dateRange(start,end){
     const a=parseDay(start),b=parseDay(end);
-    if(!a)return 'DATE À CONFIRMER';
-    if(!b||b.iso<=a.iso)return a.day+' '+FR_MONTHS[a.month]+' '+a.year;
-    if(a.month===b.month&&a.year===b.year)return a.day+' – '+b.day+' '+FR_MONTHS[a.month]+' '+a.year;
-    return a.day+' '+FR_MONTHS[a.month]+' – '+b.day+' '+FR_MONTHS[b.month]+' '+b.year;
+    if(!a)return 'DATE TBC';
+    if(!b||b.iso<=a.iso)return a.day+' '+MONTHS[a.month]+' '+a.year;
+    if(a.month===b.month&&a.year===b.year)return a.day+' – '+b.day+' '+MONTHS[a.month]+' '+a.year;
+    return a.day+' '+MONTHS[a.month]+' – '+b.day+' '+MONTHS[b.month]+' '+b.year;
   }
-  function frenchStatus(value){
+  function statusLabel(value){
     const status=String(value||'').toLowerCase();
-    if(/cancel|annul/.test(status))return 'ANNULÉ';
-    if(status.includes('results available'))return 'RÉSULTATS DISPONIBLES';
-    if(status.includes('results pending'))return 'RÉSULTATS EN ATTENTE';
-    if(status.includes('coming soon'))return 'À VENIR';
-    if(status.includes('in progress'))return 'EN COURS';
-    if(status.includes('ended'))return 'TERMINÉ';
-    return value?String(value).toUpperCase():'À CONFIRMER';
+    if(/cancel|annul/.test(status))return 'CANCELLED';
+    if(status.includes('results available'))return 'RESULTS AVAILABLE';
+    if(status.includes('results pending'))return 'RESULTS PENDING';
+    if(status.includes('coming soon'))return 'COMING SOON';
+    if(status.includes('in progress'))return 'IN PROGRESS';
+    if(status.includes('ended'))return 'ENDED';
+    return value?String(value).toUpperCase():'TBC';
   }
   function plural(count,word){return count+' '+word+(count===1?'':'s');}
   function mountainBackdrop(ctx,height){
@@ -278,15 +278,15 @@
     const [logo,brand]=await Promise.all([loadImage(context.logo),loadImage(context.brandLogo)]);
     if(brand)drawLogo(ctx,brand,1026,26,104,104,'right');
     ctx.fillStyle='#f5f1e9';ctx.beginPath();ctx.roundRect(190,170,700,220,22);ctx.fill();
-    if(logo){const scale=Math.min(620/logo.width,170/logo.height),w=logo.width*scale,h=logo.height*scale;ctx.drawImage(logo,540-w/2,195+(170-h)/2,w,h);}else{ctx.fillStyle='#17181b';centered(ctx,'COMPÉTITION',540,300,600,48,800);}
+    if(logo){const scale=Math.min(620/logo.width,170/logo.height),w=logo.width*scale,h=logo.height*scale;ctx.drawImage(logo,540-w/2,195+(170-h)/2,w,h);}else{ctx.fillStyle='#17181b';centered(ctx,'COMPETITION',540,300,600,48,800);}
     ctx.fillStyle='#a99f94';centered(ctx,[card.discipline,data.season].filter(Boolean).join(' · ').toUpperCase(),540,470,900,24,700);
-    const name=String(context.title||card.name||'Événement').replace(/\s*-\s*20\d{2}\s*$/,'').toUpperCase();
+    const name=String(context.title||card.name||'Event').replace(/\s*-\s*20\d{2}\s*$/,'').toUpperCase();
     ctx.fillStyle='#f5f1e9';ctx.textAlign='center';const count=lines(ctx,name,540,560,960,name.length>14?72:96,name.length>14?80:100,2,true);ctx.textAlign='left';
     const flagY=560+(count-1)*(name.length>14?80:100)+90;
     const nation=eventNation(card);ctx.font='64px Arial';ctx.textAlign='center';ctx.fillText(flag(nation),540,flagY);ctx.textAlign='left';
     accent(ctx,486,flagY+40);
     const top=flagY+100;
-    [['DATES',dateRange(card.date,card.endDate)],['LIEU',card.location||'À confirmer'],['STATUT',frenchStatus(card.status)]].forEach(([label,value],i)=>{
+    [['DATES',dateRange(card.date,card.endDate)],['LOCATION',card.location||'TBC'],['STATUS',statusLabel(card.status)]].forEach(([label,value],i)=>{
       const y=top+i*120;if(y+96>height-120)return;
       ctx.fillStyle='#1f1b19ee';ctx.beginPath();ctx.roundRect(140,y,800,96,16);ctx.fill();
       ctx.fillStyle='#b4491c';fit(ctx,label,180,y+58,200,20,true);ctx.fillStyle='#f5f1e9';rightText(ctx,value,900,y+60,520,34,800);
@@ -299,9 +299,9 @@
     const ctx=canvas.getContext('2d'),card=data.competitionCard||{},full=card.calendar||[],calendar=calendarOverride&&calendarOverride.length?calendarOverride:full;
     ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';mountainBackdrop(ctx,height);
     const isCompetition=data.shareKind==='competition';
-    const title=isCompetition?String(context.title||'').replace(new RegExp('\\s+'+String(data.season||'')+'$'),''):String(context.title||'Calendrier');
+    const title=isCompetition?String(context.title||'').replace(new RegExp('\\s+'+String(data.season||'')+'$'),''):String(context.title||'Calendar');
     const discipline=isCompetition&&card.discipline?' · '+card.discipline:'';
-    await darkHeader(ctx,context,title,'Calendrier '+(data.season||'')+' · '+plural(full.length,isCompetition?'manche':'événement')+discipline);
+    await darkHeader(ctx,context,title,(data.season||'')+' calendar · '+plural(full.length,isCompetition?'round':'event')+discipline);
     const today=new Date().toISOString().slice(0,10);
     const next=full.find(item=>{const start=parseDay(item.date);return start&&(parseDay(item.endDate)||start).iso>=today&&!/cancel|annul/i.test(item.status||'');});
     const top=280,bottom=height-130,rowHeight=Math.min(110,(bottom-top)/Math.max(calendar.length,1)),compact=rowHeight<90;
@@ -313,18 +313,18 @@
       if(isNext){ctx.strokeStyle='#b4491c';ctx.lineWidth=3;ctx.stroke();}
       ctx.fillStyle=isNext?'#b4491c':'#2c2724';ctx.beginPath();ctx.roundRect(72,y+(compact?10:18),104,rowHeight-(compact?20:36),10);ctx.fill();
       ctx.fillStyle='#f5f1e9';
-      if(start){centered(ctx,String(start.day).padStart(2,'0')+(end&&end.iso>start.iso&&end.month===start.month?'–'+String(end.day).padStart(2,'0'):''),124,cy+(compact?2:-2),92,compact?24:30,800);centered(ctx,FR_MONTHS[start.month],124,cy+(compact?20:24),92,compact?14:18,700);}
-      else centered(ctx,'À VENIR',124,cy+7,92,16,800);
+      if(start){centered(ctx,String(start.day).padStart(2,'0')+(end&&end.iso>start.iso&&end.month===start.month?'–'+String(end.day).padStart(2,'0'):''),124,cy+(compact?2:-2),92,compact?24:30,800);centered(ctx,MONTHS[start.month],124,cy+(compact?20:24),92,compact?14:18,700);}
+      else centered(ctx,'SOON',124,cy+7,92,16,800);
       ctx.font=(compact?30:38)+'px Arial';ctx.fillText(flag(nation),198,cy+(compact?10:13));
-      const label=String(item.name||item.location||'Événement').replace(/\s*-\s*20\d{2}\s*$/,'');
+      const label=String(item.name||item.location||'Event').replace(/\s*-\s*20\d{2}\s*$/,'');
       ctx.fillStyle='#f5f1e9';fit(ctx,label,262,cy+(compact?2:4),500,compact?26:34,true);
       const meta=isCompetition?'MANCHE '+(full.indexOf(item)+1)+' · '+nation:[item.location,disciplineCode(item.discipline||card.discipline)].filter(Boolean).join(' · ').toUpperCase();
       ctx.fillStyle='#a99f94';fit(ctx,meta,262,cy+(compact?24:32),500,compact?15:18,true);
       if(isNext){ctx.fillStyle='#b4491c';ctx.beginPath();ctx.roundRect(806,cy-22,196,44,22);ctx.fill();ctx.fillStyle='#f5f1e9';centered(ctx,'PROCHAINE',904,cy+8,170,20,800);}
-      else{ctx.fillStyle='#a99f94';rightText(ctx,cancelled?'ANNULÉ':(ended?'TERMINÉ':disciplineCode(item.discipline||card.discipline)),1000,cy+8,170,20,700);}
+      else{ctx.fillStyle='#a99f94';rightText(ctx,cancelled?'CANCELLED':(ended?'ENDED':disciplineCode(item.discipline||card.discipline)),1000,cy+8,170,20,700);}
       ctx.globalAlpha=1;
     });
-    if(!calendar.length){ctx.fillStyle='#f5f1e9';centered(ctx,'CALENDRIER À VENIR',540,height/2,840,48,800);ctx.fillStyle='#a99f94';centered(ctx,'Les dates seront publiées dès leur confirmation.',540,height/2+50,840,24,400);}
+    if(!calendar.length){ctx.fillStyle='#f5f1e9';centered(ctx,'CALENDAR COMING SOON',540,height/2,840,48,800);ctx.fillStyle='#a99f94';centered(ctx,'Dates will be published once confirmed.',540,height/2+50,840,24,400);}
     darkFooter(ctx,height,context);
     return canvas;
   }
@@ -335,7 +335,7 @@
     if(brand)drawLogo(ctx,brand,455,40,170,170);
     const season=String(data.season||String(context.title||'').match(/20\d{2}/)?.[0]||'');
     ctx.fillStyle='#f5f1e9';centered(ctx,('Saison '+season).trim().toUpperCase(),540,282,960,64,800);
-    ctx.fillStyle='#c9c0b5';centered(ctx,'LES COMPÉTITIONS SUIVIES PAR RIDERSFANATICS',540,322,960,22,600);
+    ctx.fillStyle='#c9c0b5';centered(ctx,'COMPETITIONS TRACKED BY RIDERSFANATICS',540,322,960,22,600);
     accent(ctx,486,346);
     const list=(titles||[]).slice(0,10).map(item=>typeof item==='string'?{title:item,logo:''}:item);
     const logos=await Promise.all(list.map(item=>loadImage(item.logo)));
@@ -346,10 +346,10 @@
       ctx.fillStyle='#1f1b19ee';ctx.beginPath();ctx.roundRect(x,y,width,cardHeight,18);ctx.fill();
       ctx.fillStyle='#f5f1e9';ctx.beginPath();ctx.roundRect(x+18,y+18,width-36,logoHeight,12);ctx.fill();
       if(logos[i]){const img=logos[i],scale=Math.min((width-80)/img.width,(logoHeight-24)/img.height),w=img.width*scale,h=img.height*scale;ctx.drawImage(img,x+width/2-w/2,y+18+(logoHeight-h)/2,w,h);}
-      else{ctx.fillStyle='#17181b';centered(ctx,String(item.title||'Compétition').toUpperCase(),x+width/2,y+18+logoHeight/2+10,width-80,28,800);}
+      else{ctx.fillStyle='#17181b';centered(ctx,String(item.title||'Competition').toUpperCase(),x+width/2,y+18+logoHeight/2+10,width-80,28,800);}
       const textTop=y+18+logoHeight,space=cardHeight-18-logoHeight;
-      ctx.fillStyle='#f5f1e9';fit(ctx,String(item.title||'Compétition'),x+24,textTop+space*.48,width-48,Math.min(28,space*.32),true);
-      if(item.events){ctx.fillStyle='#a99f94';fit(ctx,plural(item.events,'événement').toUpperCase(),x+24,textTop+space*.8,width-48,Math.min(18,space*.2),true);}
+      ctx.fillStyle='#f5f1e9';fit(ctx,String(item.title||'Competition'),x+24,textTop+space*.48,width-48,Math.min(28,space*.32),true);
+      if(item.events){ctx.fillStyle='#a99f94';fit(ctx,plural(item.events,'event').toUpperCase(),x+24,textTop+space*.8,width-48,Math.min(18,space*.2),true);}
     });
     darkFooter(ctx,height,{handle:''});
     return canvas;
@@ -375,27 +375,27 @@
     const allPages = isEvent ? (seasonShare ? (seasonPages.length ? seasonPages : [[]]) : (data.shareKind==='year' ? (yearPages.length ? yearPages : [[]]) : [[]])) : chunks(rows), urls = [], calendarUrls=[];
     const dialog = el('dialog'); dialog.className='ranking-share-dialog';
     const header=el('header','',dialog);header.className='ranking-share-header';
-    const heading=el('h2','Partager '+(isEvent ? (seasonShare ? 'la saison' : (calendarShare ? 'le calendrier' : 'l’événement')) : 'le classement'),header);
+    const heading=el('h2','Share '+(isEvent ? (seasonShare ? 'the season' : (calendarShare ? 'the calendar' : 'the event')) : 'the standings'),header);
     heading.id='ranking-share-title';dialog.setAttribute('aria-labelledby',heading.id);
-    const close=el('button','×',header);close.type='button';close.className='ranking-share-close';close.setAttribute('aria-label','Fermer');
+    const close=el('button','×',header);close.type='button';close.className='ranking-share-close';close.setAttribute('aria-label','Close');
     const layout=el('div','',dialog);layout.className='ranking-share-layout';
     const gallery=el('div','',layout);gallery.className='ranking-share-gallery';
     const actions=el('div','',layout);actions.className='ranking-share-actions';
     el('p','Partagez votre passion.',actions);
     const status=el('p','',actions);status.setAttribute('role','status');
-    const social=el('nav','',actions);social.className='ranking-share-social';social.setAttribute('aria-label','Options de partage');
+    const social=el('nav','',actions);social.className='ranking-share-social';social.setAttribute('aria-label','Share options');
     const pageUrl=data.shareUrl ? new URL(data.shareUrl,location.href).href : location.href.split('#')[0];
-    const copyLink=el('button','Copier le lien',social);copyLink.type='button';
+    const copyLink=el('button','Copy link',social);copyLink.type='button';
     const links=socialLinks(pageUrl,context.title+' — '+context.subtitle);
     [['WhatsApp',links.whatsapp],['Facebook',links.facebook],['X',links.x],['Email',links.email]].forEach(([name,url])=>{
       const link=el('a',name,social);link.href=url;
       if(name!=='Email'){link.target='_blank';link.rel='noopener noreferrer';}
-      link.setAttribute('aria-label','Partager via '+name);
+      link.setAttribute('aria-label','Share via '+name);
     });
     const instagram=el('button','Instagram',social);instagram.type='button';instagram.className='ranking-share-instagram';
     const share=el('button','Plus',social);share.type='button';
     const logoFiles={'WhatsApp':'whatsapp.png','Facebook':'facebook.jpg','X':'x.png','Instagram':'instagram.png'};
-    const symbols={'Copier le lien':'M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 0 0-7-7l-2 2 M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 0 0 7 7l2-2','Email':'M3 5h18v14H3z M3 5l9 7 9-7','Plus':'M12 4v16 M4 12h16'};
+    const symbols={'Copy link':'M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 0 0-7-7l-2 2 M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 0 0 7 7l2-2','Email':'M3 5h18v14H3z M3 5l9 7 9-7','Plus':'M12 4v16 M4 12h16'};
     [...social.children].forEach(control=>{
       const label=control.textContent;control.textContent='';
       const logo=logoFiles[label];
@@ -406,14 +406,14 @@
     const calendarItems=isEvent && data.shareKind==='event' ? [{...data.eventCard,name:context.title}]
       : event.name ? [event] : data.competitionCard?.calendar || [];
     const dated=calendarEvents(calendarItems,context.title,pageUrl);
-    const calendarToggle=el('button','Ajouter au calendrier',actions);calendarToggle.type='button';calendarToggle.className='ranking-share-calendar-toggle';calendarToggle.hidden=seasonShare;
+    const calendarToggle=el('button','Add to calendar',actions);calendarToggle.type='button';calendarToggle.className='ranking-share-calendar-toggle';calendarToggle.hidden=seasonShare;
     const calendarPanel=el('section','',actions);calendarPanel.id='ranking-share-calendar';calendarPanel.className='ranking-share-calendar';calendarPanel.hidden=true;
     calendarToggle.setAttribute('aria-controls',calendarPanel.id);calendarToggle.setAttribute('aria-expanded','false');
     calendarToggle.onclick=()=>{calendarPanel.hidden=!calendarPanel.hidden;calendarToggle.setAttribute('aria-expanded',String(!calendarPanel.hidden));};
-    if(!dated.length){el('p','Les dates ne sont pas encore confirmées. L’ajout sera disponible dès leur publication.',calendarPanel);}
+    if(!dated.length){el('p','Dates are not confirmed yet. You can add them once they are published.',calendarPanel);}
     else {
-      const label=el('label','À ajouter',calendarPanel),selection=el('select','',label);
-      if(dated.length>1){const all=el('option','Toute la compétition ('+dated.length+' événements)',selection);all.value='all';}
+      const label=el('label','Add',calendarPanel),selection=el('select','',label);
+      if(dated.length>1){const all=el('option','Whole competition ('+dated.length+' events)',selection);all.value='all';}
       dated.forEach((item,i)=>{const option=el('option',item.start+' · '+item.title,selection);option.value=String(i);});
       const choices=el('div','',calendarPanel);choices.className='ranking-share-calendar-options';
       const google=el('a','Google Calendar',choices),outlook=el('a','Outlook',choices),ics=el('button','Apple Calendar / fichier .ics',choices);ics.type='button';
@@ -423,7 +423,7 @@
       const chosenEvents=()=>selection.value==='all'?dated:[dated[Number(selection.value)]];
       function downloadCalendar(){
         const url=URL.createObjectURL(new Blob([calendarFile(chosenEvents())],{type:'text/calendar;charset=utf-8'}));
-        calendarUrls.push(url);const a=el('a');a.href=url;a.download='ridersfanatics-calendrier.ics';document.body.append(a);a.click();a.remove();
+        calendarUrls.push(url);const a=el('a');a.href=url;a.download='ridersfanatics-calendar.ics';document.body.append(a);a.click();a.remove();
       }
       function updateCalendar(){
         const all=selection.value==='all',item=chosenEvents()[0],links=calendarLinks(item);
@@ -431,44 +431,44 @@
         outlook.href=all?'https://outlook.live.com/calendar/0/':links.outlook;
         google.textContent=all?'Google Calendar · importer':'Google Calendar';outlook.textContent=all?'Outlook · importer':'Outlook';
         importLink.hidden=true;
-        help.textContent='Journées entières, sans horaire annoncé. '+(all?'Le fichier contient tous les événements datés. Importez-le dans votre agenda. ':'Confirmez l’ajout dans votre agenda. ')+'Les imports ne se mettent pas à jour automatiquement.';
+        help.textContent='All-day events, no start time announced. '+(all?'The file contains every dated event. Import it into your calendar. ':'Confirm the event in your calendar. ')+'Imported events do not update automatically.';
       }
       [google,outlook].forEach(link=>{link.onclick=e=>{
         if(selection.value!=='all')return;
         e.preventDefault();downloadCalendar();
-        help.textContent=link===google?'Fichier téléchargé. Dans Google Calendar sur ordinateur : Paramètres → Importer et exporter → choisissez le fichier .ics.':'Fichier téléchargé. Dans Outlook : Ajouter un calendrier → Charger à partir d’un fichier → choisissez le fichier .ics.';
-        importLink.href=link.href;importLink.textContent=link===google?'Ouvrir Google Calendar ↗':'Ouvrir Outlook ↗';importLink.hidden=false;
+        help.textContent=link===google?'File downloaded. In Google Calendar on desktop: Settings → Import & export → choose the .ics file.':'File downloaded. In Outlook: Add calendar → Upload from file → choose the .ics file.';
+        importLink.href=link.href;importLink.textContent=link===google?'Open Google Calendar ↗':'Open Outlook ↗';importLink.hidden=false;
       };});
-      ics.onclick=()=>{downloadCalendar();help.textContent='Ouvrez le fichier .ics dans Apple Calendar ou importez-le dans votre agenda (Outlook, Google Calendar, Thunderbird…). Confirmez l’ajout. Cet import ne se met pas à jour automatiquement.';};
+      ics.onclick=()=>{downloadCalendar();help.textContent='Open the .ics file in Apple Calendar or import it into your calendar (Outlook, Google Calendar, Thunderbird…). Confirm the event. Imported events do not update automatically.';};
       selection.onchange=updateCalendar;updateCalendar();
     }
-    const urlLabel=el('label','Lien à partager',actions);urlLabel.htmlFor='ranking-share-url';
+    const urlLabel=el('label','Link to share',actions);urlLabel.htmlFor='ranking-share-url';
     const urlRow=el('div','',actions);urlRow.className='ranking-share-url';
     const urlInput=el('input','',urlRow);urlInput.id='ranking-share-url';urlInput.type='url';urlInput.readOnly=true;urlInput.value=pageUrl;
-    const copyUrl=el('button','Copier',urlRow);copyUrl.type='button';
-    copyLink.onclick=copyUrl.onclick=async()=>{try{await navigator.clipboard.writeText(pageUrl);status.textContent='Lien copié.';}catch(_){urlInput.focus();urlInput.select();status.textContent='Sélectionnez et copiez le lien manuellement.';}};
-    if(location.hostname.startsWith('preprod.'))el('p','Ce lien de préproduction est protégé par un mot de passe.',actions);
-    const download=el('button','Créer un post',actions);download.type='button';download.className='ranking-share-create';
+    const copyUrl=el('button','Copy',urlRow);copyUrl.type='button';
+    copyLink.onclick=copyUrl.onclick=async()=>{try{await navigator.clipboard.writeText(pageUrl);status.textContent='Link copied.';}catch(_){urlInput.focus();urlInput.select();status.textContent='Select and copy the link manually.';}};
+    if(location.hostname.startsWith('preprod.'))el('p','This preproduction link is password-protected.',actions);
+    const download=el('button','Create a post',actions);download.type='button';download.className='ranking-share-create';
     const post=el('section','',actions);post.hidden=true;post.className='ranking-share-post';post.id='ranking-share-post';
     social.after(post);instagram.setAttribute('aria-controls',post.id);instagram.setAttribute('aria-expanded','false');
-    const postHeading=el('h3','Préparer votre post Instagram',post);postHeading.tabIndex=-1;
-    el('p','Copiez le texte, puis partagez l’image. Dans Instagram, collez le texte avant de publier.',post);
-    const captionLabel=el('label','Texte à publier',post),caption=el('textarea','',captionLabel);
+    const postHeading=el('h3','Prepare your Instagram post',post);postHeading.tabIndex=-1;
+    el('p','Copy the text, then share the image. In Instagram, paste the text before posting.',post);
+    const captionLabel=el('label','Post text',post),caption=el('textarea','',captionLabel);
     caption.value=[context.title+' — '+context.subtitle,context.handle,pageUrl,'#RidersFanatics'].filter(Boolean).join('\n');
     caption.rows=3;
-    const copy=el('button','1. Copier le texte',post);copy.type='button';
+    const copy=el('button','1. Copy the text',post);copy.type='button';
     const postStatus=el('p','',post);postStatus.setAttribute('role','status');postStatus.className='ranking-share-post-status';
-    copy.onclick=async()=>{try{await navigator.clipboard.writeText(caption.value);copy.textContent='✓ Texte copié';postStatus.textContent='Texte copié. Partagez maintenant l’image, puis collez le texte dans Instagram.';}catch(_){caption.focus();caption.select();caption.setSelectionRange(0,caption.value.length);postStatus.textContent='La copie automatique est indisponible. Appuyez longuement sur le texte sélectionné, puis choisissez Copier.';}};
-    caption.addEventListener('input',()=>{copy.textContent='1. Copier le texte';postStatus.textContent='Texte modifié : copiez-le à nouveau avant de publier.';});
-    const instagramShare=el('button','2. Partager l’image',post);instagramShare.type='button';instagramShare.className='ranking-share-instagram-send';
+    copy.onclick=async()=>{try{await navigator.clipboard.writeText(caption.value);copy.textContent='✓ Text copied';postStatus.textContent='Text copied. Now share the image, then paste the text in Instagram.';}catch(_){caption.focus();caption.select();caption.setSelectionRange(0,caption.value.length);postStatus.textContent='Automatic copy is unavailable. Long-press the selected text, then choose Copy.';}};
+    caption.addEventListener('input',()=>{copy.textContent='1. Copy the text';postStatus.textContent='Text changed: copy it again before posting.';});
+    const instagramShare=el('button','2. Share the image',post);instagramShare.type='button';instagramShare.className='ranking-share-instagram-send';
     const instagramHelp=el('div','',post);instagramHelp.className='ranking-share-instagram-help';
-    el('p','Choisissez Instagram dans le menu du téléphone. Si Instagram n’apparaît pas, enregistrez l’image, puis ouvrez Instagram pour l’ajouter à votre publication.',instagramHelp);
-    const saveImage=el('button','Télécharger l’image',instagramHelp);saveImage.type='button';
-    const instagramLink=el('a','Ouvrir Instagram ↗',instagramHelp);instagramLink.href='https://www.instagram.com/';instagramLink.target='_blank';instagramLink.rel='noopener noreferrer';
+    el('p','Choose Instagram in your phone’s share menu. If Instagram is not listed, save the image, then open Instagram to add it to your post.',instagramHelp);
+    const saveImage=el('button','Download the image',instagramHelp);saveImage.type='button';
+    const instagramLink=el('a','Open Instagram ↗',instagramHelp);instagramLink.href='https://www.instagram.com/';instagramLink.target='_blank';instagramLink.rel='noopener noreferrer';
     function showPost(){
       post.hidden=false;instagram.setAttribute('aria-expanded','true');
       postHeading.focus({preventScroll:true});post.scrollIntoView({block:'start',behavior:'instant'});
-      instagramShare.textContent=canShareFiles(selected().map(item=>item.file))?'2. Partager l’image':'2. Télécharger l’image';
+      instagramShare.textContent=canShareFiles(selected().map(item=>item.file))?'2. Share the image':'2. Download the image';
     }
     let rendered=[], version=0;
     function selected() { return rendered.filter(item=>item.checkbox.checked); }
@@ -486,7 +486,7 @@
     async function render() {
       const token=++version;
       const previous=rendered.map(item=>item.checkbox.checked);
-      share.disabled=download.disabled=instagram.disabled=true; status.textContent='Préparation de l’image…';
+      share.disabled=download.disabled=instagram.disabled=true; status.textContent='Preparing the image…';
       release(); rendered=[]; gallery.replaceChildren();
       try {
       const pages=allPages;
@@ -499,40 +499,40 @@
           checkbox.type='checkbox'; checkbox.checked=previous[i] ?? true;
           choice.append(document.createTextNode(' Image '+(i+1)));choice.hidden=isEvent&&pages.length===1;
           const url=URL.createObjectURL(blob); urls.push(url);
-          canvas.setAttribute('role','img'); canvas.setAttribute('aria-label',isEvent ? context.title+' — event card' : context.title+' — entries '+(i*10+1)+'–'+Math.min((i+1)*10,rows.length)); const preview=el('a','',item);preview.href=url;preview.target='_blank';preview.rel='noopener';preview.className='ranking-share-preview';preview.setAttribute('aria-label','Agrandir l’image '+(i+1)+' (nouvel onglet)');preview.append(canvas);
+          canvas.setAttribute('role','img'); canvas.setAttribute('aria-label',isEvent ? context.title+' — event card' : context.title+' — entries '+(i*10+1)+'–'+Math.min((i+1)*10,rows.length)); const preview=el('a','',item);preview.href=url;preview.target='_blank';preview.rel='noopener';preview.className='ranking-share-preview';preview.setAttribute('aria-label','Enlarge image '+(i+1)+' (new tab)');preview.append(canvas);
           const file=new File([blob],'ridersfanatics-'+(seasonShare ? 'season' : (isEvent ? 'event' : 'ranking'))+'-'+String(i+1).padStart(2,'0')+'.png',{type:'image/png'});
-          const link=el('a','Télécharger l’image',item); link.href=url; link.download=file.name;
-          const hint=el('span','Touchez l’aperçu pour l’agrandir',item);hint.className='ranking-share-preview-hint';
+          const link=el('a','Download the image',item); link.href=url; link.download=file.name;
+          const hint=el('span','Tap the preview to enlarge it',item);hint.className='ranking-share-preview-hint';
           rendered.push({checkbox,file,url});
         }
-        status.textContent='Aperçu intégral prêt — '+pages.length+' image(s).';
+        status.textContent='Full preview ready — '+pages.length+' image(s).';
         share.disabled=download.disabled=instagram.disabled=false;
-      } catch (_) { if(token===version)status.textContent='Impossible de préparer l’image. Rechargez la page pour réessayer.'; }
+      } catch (_) { if(token===version)status.textContent='Could not prepare the image. Reload the page to try again.'; }
     }
     function downloadImages(){
-      const chosen=selected();if(!chosen.length){postStatus.textContent='Sélectionnez au moins une image dans l’aperçu.';return;}
+      const chosen=selected();if(!chosen.length){postStatus.textContent='Select at least one image in the preview.';return;}
       chosen.forEach(item=>{const a=el('a');a.href=item.url;a.download=item.file.name;document.body.append(a);a.click();a.remove();});
-      postStatus.textContent='Téléchargement demandé. Retrouvez l’image dans vos téléchargements et ajoutez-la dans Instagram. Si nécessaire, enregistrez-la d’abord dans Photos.';
+      postStatus.textContent='Download started. Find the image in your downloads and add it in Instagram. If needed, save it to Photos first.';
     }
     download.onclick=()=>{showPost();downloadImages();};saveImage.onclick=downloadImages;
     let sharing=false;
     async function nativeShare(payload,feedback){
       if(sharing)return;
       sharing=true;share.disabled=instagramShare.disabled=true;
-      try{await navigator.share(payload);feedback.textContent=feedback===postStatus?'Image transmise au menu de partage. Dans Instagram, collez le texte puis confirmez la publication.':'Contenu transmis au menu de partage.';}
-      catch(e){feedback.textContent=e.name==='AbortError'?'Partage annulé. Vous pouvez réessayer quand vous voulez.':'Le partage n’a pas abouti. Utilisez Télécharger l’image, puis ouvrez Instagram.';}
+      try{await navigator.share(payload);feedback.textContent=feedback===postStatus?'Image sent to the share menu. In Instagram, paste the text, then confirm the post.':'Sent to the share menu.';}
+      catch(e){feedback.textContent=e.name==='AbortError'?'Sharing cancelled. You can try again any time.':'Sharing did not go through. Use Download the image, then open Instagram.';}
       finally{sharing=false;share.disabled=instagramShare.disabled=false;}
     }
     share.onclick=()=>{
-      const files=selected().map(item=>item.file);if(!files.length){status.textContent='Sélectionnez au moins une image.';return;}
-      if(!navigator.share){showPost();postStatus.textContent='Le partage du téléphone est indisponible. Téléchargez l’image ou copiez le lien.';return;}
+      const files=selected().map(item=>item.file);if(!files.length){status.textContent='Select at least one image.';return;}
+      if(!navigator.share){showPost();postStatus.textContent='Phone sharing is unavailable. Download the image or copy the link.';return;}
       // Invoke the share sheet directly from this tap, without an awaited copy operation.
       nativeShare(canShareFiles(files)?{files,title:context.title,text:caption.value}:{url:pageUrl,title:context.title},status);
     };
     instagram.onclick=showPost;
     instagramShare.onclick=()=>{
       const files=selected().map(item=>item.file);
-      if(!files.length){postStatus.textContent='Sélectionnez au moins une image dans l’aperçu.';return;}
+      if(!files.length){postStatus.textContent='Select at least one image in the preview.';return;}
       if(!canShareFiles(files)){downloadImages();return;}
       nativeShare({files},postStatus);
     };

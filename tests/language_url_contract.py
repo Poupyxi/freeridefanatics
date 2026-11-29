@@ -10,9 +10,9 @@ htaccess = (ROOT / ".htaccess").read_text(encoding="utf-8")
 
 assert "searchParams.set('lang'" not in site_js
 assert "searchParams.get('lang'" not in site_js
-# English-only site: no language switcher, retired guide languages redirect.
+# English-only site: no language switcher, no translation catalogs.
 assert "global-language-switcher" not in site_js
-assert "guides/(?:fr|de|es|it|pt|nl|pl|ja|zh-cn)" in htaccess
+assert "assets/i18n" not in htaccess
 assert "lang=(?:en|fr|de|es|it|pt|nl|pl|ja|zh-cn)" in htaccess
 assert "[R=301,L,NE,QSD]" in htaccess
 

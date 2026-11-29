@@ -1,0 +1,9 @@
+.banner { position: fixed; z-index: 10000; right: 18px; bottom: 18px; left: 18px; display: flex; align-items: center; justify-content: space-between; gap: 24px; max-width: 920px; margin: auto; padding: 18px 20px; border: 1px solid rgba(255,255,255,.18); background: #15161a; color: #fff; box-shadow: 0 16px 50px rgba(0,0,0,.35); }
+.banner strong { display: block; margin-bottom: 4px; font-family: var(--mono); font-size: .85rem; text-transform: uppercase; letter-spacing: .08em; }
+.banner p { margin: 0; max-width: 680px; color: #d2d3d6; font-size: .9rem; line-height: 1.45; }
+.banner a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.actions { display: flex; gap: 8px; flex: 0 0 auto; }
+.actions button { min-height: 44px; padding: 9px 16px; border: 1px solid #fff; background: transparent; color: #fff; cursor: pointer; font: inherit; }
+.actions .accept { border-color: #b5421b; background: #b5421b; }
+.actions button:focus-visible { outline: 3px solid #f2a477; outline-offset: 3px; }
+@media (max-width: 680px) { .banner { align-items: stretch; flex-direction: column; gap: 14px; } .actions button { flex: 1; } }

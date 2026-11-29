@@ -1,0 +1,47 @@
+Options -Indexes
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+
+AuthType Basic
+AuthName "RidersFanatics preproduction"
+AuthUserFile __PREPROD_AUTH_FILE__
+Require valid-user
+
+RewriteEngine On
+RewriteRule ^contact-submit\.php$ - [R=404,L]
+# Redirect the incomplete legacy UCI pages to their complete Notion-backed
+# Qualifier / Final counterparts.
+RewriteRule ^competitions/uci-mtb-world-cup-dh-2026/rounds/mona-yongpyong-south-korea-may\.html$ /competitions/uci-mtb-world-cup-dh-2026/rounds/mona-yongpyong.html [R=301,L,NE]
+RewriteRule ^competitions/uci-mtb-world-cup-dh-2026/rounds/loudenvielle-france-may\.html$ /competitions/uci-mtb-world-cup-dh-2026/rounds/loudenvielle.html [R=301,L,NE]
+RewriteRule ^competitions/uci-mtb-world-cup-dh-2026/rounds/leogang-austria-june\.html$ /competitions/uci-mtb-world-cup-dh-2026/rounds/leogang.html [R=301,L,NE]
+RewriteRule ^competitions/uci-mtb-world-cup-dh-2026/rounds/switzerland-june\.html$ /competitions/uci-mtb-world-cup-dh-2026/rounds/lenzerheide.html [R=301,L,NE]
+RewriteRule ^competitions/uci-mtb-world-cup-dh-2026/rounds/la-thuile-italy-july\.html$ /competitions/uci-mtb-world-cup-dh-2026/rounds/la-thuile.html [R=301,L,NE]
+RewriteRule ^competitions/uci-mtb-world-cup-dh-2026/rounds/andorra-july\.html$ /competitions/uci-mtb-world-cup-dh-2026/rounds/pal-arinsal.html [R=301,L,NE]
+# Preserve the former Cerro Abajo URLs after promoting Red Bull to a season.
+RewriteRule ^competitions/red-bull-cerro-abajo-2026\.html$ /competitions/redbull-2026/rounds/cerroabajo-2026.html [R=301,L,NE]
+RewriteRule ^competitions/red-bull-cerro-abajo-2026/.*$ /competitions/redbull-2026/rounds/cerroabajo-2026.html [R=301,L,NE]
+# Serve the translation catalogs and the public synchronization receipt. All
+# other JSON files remain forbidden.
+RewriteRule ^assets/i18n/(de|es|fr|fr-overrides|it|ja|nl|pl|pt|zh-cn)\.json$ - [L,NC]
+RewriteRule ^notion-sync-metadata\.json$ - [L,NC]
+RewriteRule ^deployment-(?:health|manifest)\.json$ - [L,NC]
+RewriteRule \.json$ - [F,L,NC]
+RewriteRule (^|/)\.(?!well-known(?:/|$)) - [F,L]
+
+<IfModule mod_headers.c>
+  Header always set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+  Header always set Pragma "no-cache"
+  Header always set Expires "0"
+  Header always set X-Robots-Tag "noindex, nofollow, noarchive"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "no-referrer"
+  Header always set X-Frame-Options "DENY"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  Header always set Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-src https://docs.google.com; form-action 'self'; upgrade-insecure-requests"
+  Header always unset X-Powered-By
+</IfModule>
+
+<FilesMatch "\.(?:py|xlsx|csv|md)$">
+  Require all denied
+</FilesMatch>

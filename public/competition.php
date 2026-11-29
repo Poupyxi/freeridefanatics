@@ -1,0 +1,49 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Sert /competitions/<id>, /competitions/<id>/standings et /competitions/<id>/rounds/<manche> avec une seule
+ * coquille (competitions/template.html) et /data/competitions/<id>.json. Même principe que rider.php.
+ */
+define('RF_ENTRY', true);
+require __DIR__ . '/_rf.php';
+
+$slugRe = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
+$id = $_GET['id'] ?? '';
+$view = $_GET['view'] ?? '';
+$round = $_GET['round'] ?? '';
+if (!is_string($id) || !preg_match($slugRe, $id) || $id === 'template' || $id === 'index'
+    || !is_string($view) || !in_array($view, ['', 'standings', 'rounds'], true)
+    || !is_string($round) || ($view === 'rounds') !== ($round !== '') || ($round !== '' && !preg_match($slugRe, $round))) {
+    rf_not_found();
+}
+
+$file = __DIR__ . '/data/competitions/' . $id . '.json';
+$json = is_file($file) ? file_get_contents($file) : false;
+$comp = is_string($json) ? json_decode($json, true) : null;
+if (!is_array($comp) || !isset($comp['seo']) || !is_array($comp['seo'])) {
+    rf_not_found();
+}
+
+$key = $view === '' ? 'overview' : ($view === 'standings' ? 'standings' : 'round:' . $round);
+$seo = $comp['seo'][$key] ?? null;
+if (!is_array($seo) || !isset($seo['title'], $seo['description'])) {
+    rf_not_found();
+}
+$path = 'competitions/' . $id . ($view === 'standings' ? '/standings' : ($view === 'rounds' ? '/rounds/' . $round : ''));
+
+$shell = __DIR__ . '/competitions/template.html';
+rf_cache_headers($json . $key . (is_file($shell) ? (string) filemtime($shell) : ''));
+
+echo rf_render($shell, [
+    '__RF_TITLE__' => $seo['title'] . ' | RidersFanatics',
+    '__RF_DESCRIPTION__' => $seo['description'],
+    '__RF_IMAGE__' => rf_site() . '/img/og-default.png',
+    '__RF_PATH__' => $path,
+], [
+    '@context' => 'https://schema.org',
+    '@type' => 'CollectionPage',
+    'name' => $seo['title'],
+    'description' => $seo['description'],
+    'url' => rf_site() . '/' . $path,
+], $comp, $view === '' ? 'competition-detail-page' : ($view === 'standings' ? 'competition-standings-page' : 'competition-round-page'));

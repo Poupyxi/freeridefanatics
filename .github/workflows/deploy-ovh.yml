@@ -276,6 +276,7 @@ jobs:
           rm -rf \
             assets/img/drive-library \
             assets/img/riders \
+            assets/img/riders-drive \
             assets/img/riders-action \
             assets/img/equipment \
             assets/img/brands \
@@ -288,6 +289,7 @@ jobs:
             data/drive-logo-manifest.json \
             assets/img/drive-library \
             assets/img/riders \
+            assets/img/riders-drive \
             assets/img/riders-action \
             assets/img/equipment \
             assets/img/brands \
@@ -350,6 +352,7 @@ jobs:
             data/deployment-health.json \
             assets/img/drive-library \
             assets/img/riders \
+            assets/img/riders-drive \
             assets/img/riders-action \
             assets/img/equipment \
             assets/img/brands \

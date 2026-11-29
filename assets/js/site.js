@@ -198,10 +198,33 @@
         track.scrollTo({left:Math.max(0, targetLeft), behavior:'smooth'});
       }
     }
+    function updateEdges(){
+      if(!track) return;
+      var max = track.scrollWidth - track.clientWidth;
+      nav.classList.toggle('has-more-left', track.scrollLeft > 2);
+      nav.classList.toggle('has-more-right', max > 2 && track.scrollLeft < max - 2);
+    }
+    if(track){
+      track.addEventListener('scroll', updateEdges, {passive:true});
+      window.addEventListener('resize', updateEdges);
+    }
     setActive(links[0]);
+    updateEdges();
+
+    var activeLocked = false, unlockTimer = null;
+    function unlockActive(){ activeLocked = false; }
+    function lockActive(){
+      activeLocked = true;
+      clearTimeout(unlockTimer);
+      unlockTimer = setTimeout(unlockActive, 1600);
+    }
+    function unlockSoon(){ if(activeLocked){ clearTimeout(unlockTimer); unlockTimer = setTimeout(unlockActive, 150); } }
+    window.addEventListener('scrollend', unlockSoon);
+    if(pageTrack) pageTrack.addEventListener('scrollend', unlockSoon);
 
     links.forEach(function(link){
       link.addEventListener('click', function(event){
+        lockActive();
         setActive(link);
         if(!mobileCarousel || !pageTrack) return;
         var target = document.getElementById(link.getAttribute('href').slice(1));
@@ -222,7 +245,7 @@
             var bDistance = mobileCarousel ? Math.abs(b.boundingClientRect.left) : Math.abs(b.boundingClientRect.top);
             return aDistance - bDistance;
           });
-        if(visible[0]) setActive(sectionLinks[visible[0].target.id]);
+        if(visible[0] && !activeLocked) setActive(sectionLinks[visible[0].target.id]);
       }, mobileCarousel
         ? {root:pageTrack, rootMargin:'0px -42% 0px -42%', threshold:[0, .15, .5]}
         : {rootMargin:'-18% 0px -62% 0px', threshold:[0, .15, .5]});
@@ -237,9 +260,9 @@
     if(reducedTransparency || saveData || !window.WebGLRenderingContext) return;
 
     nav.dataset.config = JSON.stringify({
-      blurAmount:.12,
-      refraction:.78,
-      chromAberration:.025,
+      blurAmount:.6,
+      refraction:.45,
+      chromAberration:.01,
       edgeHighlight:.12,
       specular:.18,
       fresnel:.82,

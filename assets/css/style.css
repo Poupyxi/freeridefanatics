@@ -2067,3 +2067,6 @@ footer .footer-language .header-language-menu{position:absolute;top:auto;bottom:
   .logo{font-size:12px;letter-spacing:0}
   .logo .site-brand-logo,.logo .season-logo-pair,.logo .site-brand-image{width:32px;height:32px;flex-basis:32px}
 }
+
+/* Liquid glass menu: frost the pill so page text never shows through the labels */
+.rider-glass-menu.is-liquidglass-ready::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;background:rgba(245,244,241,.86);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);pointer-events:none}

@@ -20,6 +20,14 @@ from pathlib import Path, PurePosixPath
 
 
 MANIFEST_NAME = "deployment-manifest.json"
+# Directories retired before the delta also removed empty folders. Apache
+# answers 403 for a leftover folder, so remove them once they hold no file.
+RETIRED_DIRECTORIES = (
+    "assets/i18n",
+    *(f"guides/{lang}" for lang in ("de", "es", "fr", "it", "ja", "nl", "pl", "pt", "zh-cn")),
+)
+
+
 def safe_relative_path(value: str) -> bool:
     if not isinstance(value, str) or not value:
         return False
@@ -88,6 +96,22 @@ def load_previous(path: Path) -> dict[str, dict[str, object]]:
     return previous
 
 
+def orphan_directories(removed: list[str], current: dict[str, dict[str, object]]) -> list[str]:
+    """Return the top-most directories that no longer hold any published file."""
+    live = {str(parent) for relative in current for parent in PurePosixPath(relative).parents}
+    live.update(current)
+    candidates = {str(parent) for relative in removed for parent in PurePosixPath(relative).parents}
+    candidates.update(RETIRED_DIRECTORIES)
+    orphans = {
+        directory for directory in candidates
+        if directory != "." and safe_relative_path(directory) and directory not in live
+    }
+    return sorted(
+        directory for directory in orphans
+        if not any(str(parent) in orphans for parent in PurePosixPath(directory).parents)
+    )
+
+
 def ensure_safe_delta(path: Path, public: Path) -> None:
     resolved = path.resolve()
     if resolved == public.resolve() or resolved == Path("/") or resolved == Path.home():
@@ -131,7 +155,11 @@ def main() -> int:
     )
     args.delete_script.parent.mkdir(parents=True, exist_ok=True)
     args.delete_script.write_text(
-        "".join(f"rm -f {lftp_quote('./' + relative)}\n" for relative in removed),
+        "".join(f"rm -f {lftp_quote('./' + relative)}\n" for relative in removed)
+        + "".join(
+            f"rm -r -f {lftp_quote('./' + directory)}\n"
+            for directory in orphan_directories(removed, current)
+        ),
         encoding="utf-8",
     )
 

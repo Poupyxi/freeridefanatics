@@ -294,6 +294,19 @@ jobs:
                 || echo "The previous snapshot has no Drive library; every image will be downloaded."
               ;;
           esac
+          # High-resolution rider portraits (riders-drive) travel with the
+          # snapshot now that they are no longer committed. Snapshots made
+          # before that change lack them: seed once from the last commit
+          # that still tracked them.
+          rm -rf assets/img/riders-drive
+          if ! tar -xf "$snapshot" -C "$GITHUB_WORKSPACE" assets/img/riders-drive 2>/dev/null; then
+            echo "Seeding riders-drive from the last commit that tracked it."
+            seed=8349cae627e86b23db7b087fda0adee80f90c20b
+            git fetch --quiet --depth=1 origin "$seed"
+            git checkout "$seed" -- assets/img/riders-drive
+            git rm -r -q --cached assets/img/riders-drive
+          fi
+          test -n "$(ls -A assets/img/riders-drive)"
 
       - name: Install frame animation support
         # The shared category and reveal validation imports Pillow even when
@@ -422,6 +435,7 @@ jobs:
             data/deployment-health.json \
             assets/img/drive-library \
             assets/img/riders \
+            assets/img/riders-drive \
             assets/img/riders-action \
             assets/img/equipment \
             assets/img/brands \

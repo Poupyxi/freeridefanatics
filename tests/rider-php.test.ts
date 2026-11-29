@@ -5,6 +5,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 const hasPhp = spawnSync("php", ["-v"]).status === 0;
+// RF_SITE_URL (posé en CI) remplace l'hôte de la requête : on le retire pour tester l'hôte simulé.
+const { RF_SITE_URL: _ignored, ...phpEnv } = process.env; // eslint-disable-line @typescript-eslint/no-unused-vars
 
 /** Coquille minimale imitant la sortie Next : jetons dans <title>/<meta> ET dans le flux self.__next_f. */
 function shell() {
@@ -21,7 +23,7 @@ function render(slug: string, rider: Record<string, unknown>) {
   fs.writeFileSync(path.join(dir, "riders/template.html"), shell());
   fs.writeFileSync(path.join(dir, "data/riders", `${slug}.json`), JSON.stringify(rider));
   const code = `$_GET['slug']=${JSON.stringify(slug)}; $_SERVER['HTTP_HOST']='x.test'; $_SERVER['HTTPS']='on'; require ${JSON.stringify(path.join(dir, "rider.php"))};`;
-  return execFileSync("php", ["-r", code], { cwd: dir }).toString();
+  return execFileSync("php", ["-r", code], { cwd: dir, env: phpEnv }).toString();
 }
 
 const rider = (name: string, desc = "d") => ({
@@ -63,7 +65,7 @@ describe.skipIf(!hasPhp)("rider.php", () => {
     for (const slug of ["missing", "../etc/passwd", "UPPER", "template"]) {
       const code = `$_GET['slug']=${JSON.stringify(slug)}; require 'rider.php'; echo http_response_code();`;
       // php-cli ne positionne pas le code de réponse : on vérifie surtout l'absence de fuite de contenu
-      const out = execFileSync("php", ["-r", code], { cwd: dir }).toString();
+      const out = execFileSync("php", ["-r", code], { cwd: dir, env: phpEnv }).toString();
       expect(out).toContain("Not found");
     }
   });
@@ -77,7 +79,7 @@ describe.skipIf(!hasPhp)("competition.php", () => {
     fs.writeFileSync(path.join(dir, "competitions/template.html"), shell().replace("riders/__RF_SLUG__", "__RF_PATH__"));
     fs.writeFileSync(path.join(dir, "data/competitions/c1.json"), JSON.stringify(comp));
     const code = `$_GET=json_decode(${JSON.stringify(JSON.stringify(query))}, true); $_SERVER['HTTP_HOST']='x.test'; $_SERVER['HTTPS']='on'; require 'competition.php';`;
-    return execFileSync("php", ["-r", code], { cwd: dir }).toString();
+    return execFileSync("php", ["-r", code], { cwd: dir, env: phpEnv }).toString();
   }
   const comp = {
     id: "c1", name: "Cup & Co",

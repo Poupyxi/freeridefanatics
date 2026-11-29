@@ -31,4 +31,4 @@ echo rf_render($shell, [
     '__RF_DESCRIPTION__' => $rider['seo']['description'],
     '__RF_IMAGE__' => preg_match('#^https?://#', $image) ? $image : rf_site() . $image,
     '__RF_SLUG__' => $slug,
-], $rider['seo']['ld'] ?? null, $rider);
+], $rider['seo']['ld'] ?? null, $rider, '', is_array($rider['hero'] ?? null) ? $rider['hero'] + ['sizes' => '(max-width: 800px) 100vw, 50vw'] : null);

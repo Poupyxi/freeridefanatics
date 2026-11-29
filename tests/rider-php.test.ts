@@ -54,6 +54,13 @@ describe.skipIf(!hasPhp)("rider.php", () => {
     expect(html).toContain("<title>A &amp; &quot;B&quot; — setup | RidersFanatics</title>");
     expect(html).toContain('og:image" content="https://x.test/img/a.jpg"');
   });
+  it("annonce la photo principale dès le <head> (chemins locaux seulement)", () => {
+    const hero = { src: "/img/riders-action/a.jpg?v=1", srcSet: "/img/riders-action/a-480.webp?v=2 480w, /img/riders-action/a.webp?v=3 900w", width: 900, height: 900 };
+    const html = render("a", { ...rider("A"), hero });
+    expect(html).toMatch(/^<!doctype html><html><head><link rel="preload" as="image" fetchpriority="high" href="\/img\/riders-action\/a.jpg\?v=1" imagesrcset="\/img\/riders-action\/a-480.webp\?v=2 480w, \/img\/riders-action\/a.webp\?v=3 900w" imagesizes="\(max-width: 800px\) 100vw, 50vw">/);
+    expect(render("a", { ...rider("A"), hero: { ...hero, src: "//evil.test/x.jpg" } })).not.toContain('rel="preload"');
+    expect(render("a", rider("A"))).not.toContain('rel="preload"');
+  });
   it("injecte le JSON-LD et les données du rider", () => {
     const html = render("a", rider("Ana"));
     expect(html).toMatch(/<script type="application\/ld\+json">\{"@type":"Person","name":"Ana"\}<\/script>/);

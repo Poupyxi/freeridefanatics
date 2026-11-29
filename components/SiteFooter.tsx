@@ -21,7 +21,7 @@ export default function SiteFooter() {
         <Link className="footer-logo" href="/">
           <span className="season-logo-pair">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="site-brand-logo" src="/img/brand/freeride-fanatics-summer.png" alt="" width={28} height={28} />
+            <img className="site-brand-logo" src="/img/brand/freeride-fanatics-summer.webp" alt="" width={28} height={28} />
           </span>
           RIDERSFANATICS
         </Link>

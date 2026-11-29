@@ -62,8 +62,9 @@ function rf_cache_headers(string $seed): void
  * @param array<string,string> $values jeton => texte brut (ex. '__RF_TITLE__' => 'Loïc Bruni — setup')
  * @param mixed $ld    objet JSON-LD
  * @param mixed $data  données de la page, relues par le composant React (<script id="rf-data">)
+ * @param array{src?:string,srcSet?:string,sizes?:string}|null $preloadImage image principale (LCP) à annoncer dès le <head>
  */
-function rf_render(string $shellFile, array $values, mixed $ld, mixed $data, string $bodyClass = ''): string
+function rf_render(string $shellFile, array $values, mixed $ld, mixed $data, string $bodyClass = '', ?array $preloadImage = null): string
 {
     $html = is_file($shellFile) ? file_get_contents($shellFile) : false;
     if (!is_string($html)) {
@@ -95,6 +96,17 @@ function rf_render(string $shellFile, array $values, mixed $ld, mixed $data, str
             }
             return '<body class="' . $bodyClass . '"' . $attrs . '>';
         }, $html, 1);
+    }
+
+    // La page est rendue côté client : sans cet indice, la photo principale n'est demandée qu'après le JavaScript.
+    // Seuls des chemins locaux sont acceptés (les données viennent de l'export, jamais de l'utilisateur).
+    if ($preloadImage !== null && isset($preloadImage['src']) && str_starts_with((string) $preloadImage['src'], '/') && !str_starts_with((string) $preloadImage['src'], '//')) {
+        $link = '<link rel="preload" as="image" fetchpriority="high" href="' . rf_attr((string) $preloadImage['src']) . '"';
+        if (!empty($preloadImage['srcSet'])) {
+            $link .= ' imagesrcset="' . rf_attr((string) $preloadImage['srcSet']) . '" imagesizes="' . rf_attr((string) ($preloadImage['sizes'] ?? '100vw')) . '"';
+        }
+        $link .= '>';
+        $html = (string) preg_replace('/<head(\s[^>]*)?>/i', '$0' . str_replace(['\\', '$'], ['\\\\', '\\$'], $link), $html, 1);
     }
 
     $pos = stripos($html, '</head>');

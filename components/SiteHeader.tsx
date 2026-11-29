@@ -40,9 +40,9 @@ export default function SiteHeader({ groups, riderCount }: { groups: NavGroup[];
         <Link className="logo" href="/" onClick={close}>
           <span className="season-logo-pair">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="site-brand-logo" src="/img/brand/freeride-fanatics-summer.png" alt="" width={48} height={48} />
+            <img className="site-brand-logo" src="/img/brand/freeride-fanatics-summer.webp" alt="" width={48} height={48} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="site-brand-logo season-winter-logo" src="/img/brand/freeride-fanatics-winter.png" alt="" width={48} height={48} />
+            <img className="site-brand-logo season-winter-logo" src="/img/brand/freeride-fanatics-winter.webp" alt="" width={48} height={48} />
           </span>
           RIDERSFANATICS
         </Link>

@@ -53,3 +53,20 @@ describe("équipement", () => {
     for (const c of getCategories()) for (const p of c.products) expect(p.model).not.toBe("");
   });
 });
+
+import { hasDiscipline } from "@/lib/domain/disciplines";
+describe("disciplines (port de rider_has_discipline)", () => {
+  it("un rider Notion sans discipline n'est publié nulle part", () => {
+    expect(hasDiscipline({ discipline: "", disciplines: [] }, "bike")).toBe(false);
+    expect(hasDiscipline({ discipline: "", disciplines: [] }, "ski")).toBe(false);
+  });
+  it("discipline explicite exacte pour le VTT, mots entiers pour l'hiver, multisport accepté", () => {
+    expect(hasDiscipline({ discipline: "", disciplines: ["Bike Downhill"] }, "bike")).toBe(true);
+    expect(hasDiscipline({ discipline: "", disciplines: ["Ski Freeride"] }, "bike")).toBe(false);
+    expect(hasDiscipline({ discipline: "", disciplines: ["Ski Freeride", "Bike Downhill"] }, "ski")).toBe(true);
+    expect(hasDiscipline({ discipline: "", disciplines: ["Snowboard Freeride"] }, "ski")).toBe(false);
+  });
+  it("l'ancien fichier sans `disciplines` retombe sur le champ discipline", () => {
+    expect(hasDiscipline({ discipline: "UCI MTB World Cup Downhill (DH)" }, "bike")).toBe(true);
+  });
+});

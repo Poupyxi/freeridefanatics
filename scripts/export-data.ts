@@ -207,11 +207,14 @@ for (const c of competitions) {
       overview: { title: pick([`${c.name}: Results & Standings`, `${c.name}: Standings`, `${c.name}: Results`]), description: fitMeta(`Explore the ${c.name} results, standings, riders and equipment setups on RidersFanatics.`) },
       standings: { title: pick([`${c.name}: Standings & Rankings`, `${c.name}: Standings`, `${c.name}: Rider Rankings`]), description: fitMeta(`Explore ${c.name} standings and rider rankings. Compare points, positions and recorded results on RidersFanatics.`) },
       ...Object.fromEntries(rounds.map((r) => {
-        const series = c.name.replace(/\s*\b20\d{2}\b\s*$/, "");
-        const label = `${series} – ${r.event} ${c.season}`;
+        // Notion écrit souvent l'année dans les noms (« Leogang - 2026 ») : on la retire avant d'ajouter la saison une seule fois.
+        const noYear = (v: string) => v.replace(/\s*[-–]?\s*\b20\d{2}\b\s*$/, "");
+        const series = noYear(c.name);
+        const event = noYear(r.event);
+        const label = `${series} – ${event} ${c.season}`;
         return [`round:${r.slug}`, {
-          title: pick([`${label}: Results & Rankings`, `${series} ${r.name} ${c.season}: Results & Rankings`, `${label}: Results`]),
-          description: fitMeta(`Find ${series} ${c.season} downhill details for ${r.event}. Explore results and rankings.`),
+          title: pick([`${label}: Results & Rankings`, `${series} ${noYear(r.name)} ${c.season}: Results & Rankings`, `${label}: Results`]),
+          description: fitMeta(`Find ${series} ${c.season} downhill details for ${event}. Explore results and rankings.`),
         }];
       })),
     },

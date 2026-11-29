@@ -4,7 +4,7 @@ import path from "node:path";
 import type { Rider } from "./types";
 import { imageSet } from "@/lib/images";
 import { slugify } from "@/lib/domain/text";
-import { disciplineOf, type Discipline } from "@/lib/domain/disciplines";
+import { hasDiscipline, type Discipline } from "@/lib/domain/disciplines";
 
 /** Lit le snapshot Notion s'il existe, sinon le fichier legacy (dev local). */
 function resolveRidersPath(): string {
@@ -48,7 +48,7 @@ export function getAllRiders(): Rider[] {
   return cache;
 }
 
-export const getRidersByDiscipline = (d: Discipline): Rider[] => getAllRiders().filter((r) => disciplineOf(r) === d);
+export const getRidersByDiscipline = (d: Discipline): Rider[] => getAllRiders().filter((r) => hasDiscipline(r, d));
 
 /** Riders VTT (la seule discipline publiée pour l'instant) : c'est ce que montrent le site, les classements et le matériel. */
 export const getRiders = (): Rider[] => getRidersByDiscipline("bike");

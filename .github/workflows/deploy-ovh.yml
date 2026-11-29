@@ -58,6 +58,8 @@ jobs:
           python3 tests/seo_priority_content.py
           node tests/footer-ad.test.js
           python3 tests/drive_image_sync.py
+          python3 tests/notion_linked_images.py
+          python3 tests/drive_library_prune.py
           python3 tests/deployment_delta.py
           python3 tests/deployment_health.py
           python3 tests/deployment_access_contract.py

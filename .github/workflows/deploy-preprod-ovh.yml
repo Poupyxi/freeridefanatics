@@ -65,6 +65,8 @@ jobs:
           python3 tests/seo_priority_content.py
           python3 tests/search_console_ctr_report.py
           python3 tests/drive_image_sync.py
+          python3 tests/notion_linked_images.py
+          python3 tests/drive_library_prune.py
           python3 tests/deployment_delta.py
           python3 tests/deployment_health.py
           python3 tests/deployment_access_contract.py
@@ -275,6 +277,22 @@ jobs:
             drive)
               rm -rf data/notion
               tar -xf "$snapshot" -C "$GITHUB_WORKSPACE" data/notion
+              # Site images are not stored in Git: start from the previous
+              # published images, then the import below refreshes them.
+              rm -rf assets/img/riders assets/img/riders-action assets/img/equipment
+              tar -xf "$snapshot" -C "$GITHUB_WORKSPACE" \
+                assets/img/riders \
+                assets/img/riders-action \
+                assets/img/equipment
+              # The previous Drive library is the download cache: unchanged
+              # files are reused and only new or edited images are fetched.
+              cache="$RUNNER_TEMP/drive-cache"
+              rm -rf "$cache"
+              mkdir -p "$cache"
+              tar -xf "$snapshot" -C "$cache" \
+                data/drive/live-image-manifest.json \
+                assets/img/drive-library \
+                || echo "The previous snapshot has no Drive library; every image will be downloaded."
               ;;
           esac
 
@@ -299,7 +317,9 @@ jobs:
             --output "$RF_IMAGE_LIBRARY" \
             --manifest data/drive/live-image-manifest.json \
             --source-version data/drive/live-drive-source-version.txt \
-            --public-mirror assets/img/drive-library
+            --public-mirror assets/img/drive-library \
+            --cache-dir "$RUNNER_TEMP/drive-cache/assets/img/drive-library" \
+            --cache-manifest "$RUNNER_TEMP/drive-cache/data/drive/live-image-manifest.json"
           python3 tests/drive_image_sync.py
           python3 scripts/sync_drive_logos.py --source-directory "$RF_IMAGE_LIBRARY"
           python3 tests/drive_logo_sync.py

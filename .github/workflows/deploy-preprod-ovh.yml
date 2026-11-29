@@ -65,7 +65,6 @@ jobs:
           python3 tests/seo_priority_content.py
           python3 tests/search_console_ctr_report.py
           python3 tests/drive_image_sync.py
-          python3 tests/notion_linked_images.py
           python3 tests/drive_library_prune.py
           python3 tests/deployment_delta.py
           python3 tests/deployment_health.py
@@ -321,6 +320,7 @@ jobs:
             --cache-dir "$RUNNER_TEMP/drive-cache/assets/img/drive-library" \
             --cache-manifest "$RUNNER_TEMP/drive-cache/data/drive/live-image-manifest.json"
           python3 tests/drive_image_sync.py
+          python3 tests/notion_linked_images.py
           python3 scripts/sync_drive_logos.py --source-directory "$RF_IMAGE_LIBRARY"
           python3 tests/drive_logo_sync.py
           python3 import_images.py --force --no-build

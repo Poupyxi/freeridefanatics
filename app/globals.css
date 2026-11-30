@@ -91,3 +91,4 @@ body.competitions-hub-page.season-winter footer { background: transparent; }
 .team-bike strong{font-family:var(--head);font-size:clamp(22px,2.6vw,32px);text-transform:uppercase;line-height:1.05}
 .team-bike small{color:var(--muted);font-size:13px;line-height:1.55}
 @media(max-width:760px){.team-bike{grid-template-columns:1fr;padding:16px}}
+.team-bike-team{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--orange)}

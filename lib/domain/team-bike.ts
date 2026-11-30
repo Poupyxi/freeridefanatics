@@ -22,8 +22,35 @@ function index(): Entry[] {
   return entries;
 }
 
-// Mots trop génériques pour identifier une team.
-const NOISE = new Set(["team", "racing", "factory", "by", "the", "and", "de", "du", "la", "le", "les", "pro", "mtb", "dh", "gravity", "bike", "bikes", "x"]);
+/**
+ * Code UCI de chaque team (préfixe des fichiers « CODE_Marque_Modèle_Année » du dossier Team bike).
+ * Notion ne stocke pas ce code : ajouter ici une ligne pour chaque nouvelle team.
+ */
+const TEAM_CODES: Record<string, string> = {
+  "aon racing": "AON",
+  "canyon dh racing": "CDH",
+  "commencal schwalbe by les orres": "CLO",
+  "commencal muc off by riding addiction": "CMO",
+  "continental atherton": "ATH",
+  "cube factory racing": "CBG",
+  "frameworks racing trp": "FWR",
+  "giant factory off road team dh": "GFT",
+  "mondraker factory racing dh": "MFR",
+  "ms racing": "MSR",
+  "norco x adidas race division": "NRD",
+  "nukeproof axess racing": "NAR",
+  "orbea fmd racing": "FMD",
+  "santa cruz burgtec by goodman": "SBG",
+  "santa cruz syndicate": "SCS",
+  "scott downhill factory": "SDH",
+  "specialized gravity": "SGR",
+  "trek unbroken dh": "TFD",
+  "unno factory racing dh": "UFR",
+  "yeti fox factory race team": "YET",
+};
+
+// Mots trop génériques pour identifier une team (repli quand la team n'a pas de code connu).
+const NOISE = new Set(["team", "racing", "factory", "by", "the", "and", "de", "du", "la", "le", "les", "pro", "mtb", "dh", "gravity", "bike", "bikes", "x", "race", "division"]);
 const words = (s: string) => normText(s).split(" ").filter((w) => w.length > 1 && !NOISE.has(w) && !/^\d+$/.test(w));
 
 /** Part des mots de la team présents dans le nom du fichier (0 à 1). */
@@ -36,19 +63,33 @@ function teamScore(team: string, label: string): number {
   return hits / t.length;
 }
 
+/** « CLO_Commencal_Supreme_DH_2026 » → code CLO, vélo « Commencal Supreme DH ». */
+function parse(label: string): { code: string | null; bike: string } {
+  const parts = label.split(/[_;]/).map((x) => x.trim()).filter(Boolean);
+  const code = parts[0] && /^[A-Z]{3}$/.test(parts[0]) ? parts[0] : null;
+  const bike = (code ? parts.slice(1) : parts)
+    .filter((x) => !/^(?:19|20)\d{2}$/.test(x) && !/^reference.to.confirm$/i.test(x))
+    .map((x) => x.replace(/-/g, " "))
+    .join(" ");
+  return { code, bike };
+}
+
 const yearOf = (season: string | null | undefined) => Number((season ?? "").match(/(?:19|20)\d{2}/)?.[0]) || null;
 
 /** Image du vélo de la team d'un rider pour une saison, ou null. */
 export function teamBikeFor(team: string, year: number): TeamBike | null {
-  let best: { e: Entry; score: number } | null = null;
-  for (const e of index()) {
-    if (e.year != null && e.year !== year) continue;
-    const score = teamScore(team, e.label) + (e.year === year ? 0.01 : 0);
-    if (score >= 0.5 && (!best || score > best.score)) best = { e, score };
+  const sameYear = index().filter((e) => e.year == null || e.year === year);
+  const code = TEAM_CODES[normText(team)];
+  let hit: Entry | undefined;
+  if (code) hit = sameYear.find((e) => parse(e.label).code === code);
+  else {
+    // Team sans code connu : le nom de la team doit désigner un seul fichier.
+    const scored = sameYear.map((e) => ({ e, score: teamScore(team, e.label) })).filter((x) => x.score >= 0.5).sort((a, b) => b.score - a.score);
+    if (scored.length === 1 || (scored.length > 1 && scored[0].score > scored[1].score)) hit = scored[0].e;
   }
-  if (!best) return null;
-  const image = imageSet(`/img/team-bikes/${best.e.file}`, 1200, 800, true);
-  return image ? { team, year, label: best.e.label, image } : null;
+  if (!hit) return null;
+  const image = imageSet(`/img/team-bikes/${hit.file}`, 1200, 800, true);
+  return image ? { team, year, label: parse(hit.label).bike, image } : null;
 }
 
 /**

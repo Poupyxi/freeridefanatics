@@ -28,8 +28,7 @@ jobs:
   preprod:
     name: Sync, build and publish preproduction
     runs-on: ubuntu-latest
-    # The first run without cache or snapshot downloads the whole Drive library (~35 min).
-    timeout-minutes: 90
+    timeout-minutes: 90 # le tout premier passage télécharge toute la bibliothèque Drive
     environment: preproduction
     env:
       RF_BUILD_ENV: preprod
@@ -128,7 +127,7 @@ jobs:
 
       - name: Restore the Drive library from the previous run
         # Only new or modified images are downloaded: the previous library is restored from the cache,
-        # so a Drive change costs a handful of API calls instead of ~2,700 downloads.
+        # so a Drive change costs a handful of API calls instead of ~800 downloads.
         if: steps.change.outputs.changed == 'true' && steps.restore.outputs.restored != 'true'
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -137,7 +136,6 @@ jobs:
           restore-keys: drive-library-
 
       - name: Synchronize Google Drive images
-        id: drive_sync
         if: steps.change.outputs.changed == 'true' && steps.restore.outputs.restored != 'true'
         working-directory: pipeline
         env:
@@ -155,10 +153,9 @@ jobs:
           RF_DATA_SOURCE=notion RF_DATA_PATH=data/notion/riders.json RF_COMPETITIONS_PATH=data/notion/competitions.json \
             python3 import_images.py --force --no-build
 
-      - name: Save the Drive library right after the sync
-        # Saved now rather than at the end of the job, so a later failure or timeout
-        # does not throw away a full download.
-        if: always() && steps.drive_sync.outcome == 'success'
+      - name: Save the Drive library now
+        # Saved right away (not in a post step) so a later failure never throws the downloads away.
+        if: steps.change.outputs.changed == 'true' && steps.restore.outputs.restored != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ runner.temp }}/freeride-images
@@ -194,6 +191,7 @@ jobs:
         if: steps.change.outputs.changed == 'true'
         run: |
           set -euo pipefail
+          # Images arrive in WebP from import_images.py: no conversion step.
           npm run data:sync
           npm test
           npm run build

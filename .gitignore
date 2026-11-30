@@ -49,3 +49,6 @@ next-env.d.ts
 /pipeline/assets/
 __pycache__/
 .claude/settings.local.json
+
+# cache des variantes WebP (scripts/optimize-images.mjs)
+/.cache/

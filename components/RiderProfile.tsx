@@ -126,7 +126,7 @@ export default function RiderProfile({ slug }: { slug: string | null }) {
             {r.teamBikes.map((b) => (
               <figure className="team-bike" key={b.image.src}>
                 <Picture image={b.image} alt={`${b.team} team bike ${b.year}`} sizes="(max-width: 800px) 100vw, 60vw" />
-                <figcaption><span className="label">Team bike · {b.year}</span><strong>{b.team}</strong><small>Team issue bike. {r.name}&apos;s exact setup is not on file yet.</small></figcaption>
+                <figcaption><span className="label">Team bike · {b.year}</span><strong>{b.label}</strong><span className="team-bike-team">{b.team}</span><small>Team issue bike. {r.name}&apos;s exact setup is not on file yet.</small></figcaption>
               </figure>
             ))}
           </div>

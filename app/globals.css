@@ -66,3 +66,9 @@
 /* Page d'une compétition : logo de la saison à gauche du titre (comme l'ancien site). */
 .competition-hero-with-logo { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: 42px; align-items: center; }
 @media (max-width: 760px) { .competition-hero-with-logo { grid-template-columns: 1fr; gap: 22px; } }
+
+/* Carte de compétition sans logo : contenu à gauche, bouton à droite (sinon la grille à 3 colonnes se décale). */
+.competition-card:not(.has-logo) { grid-template-columns: minmax(0, 1fr) auto; }
+.competition-card:not(.has-logo) > :not(.btn) { grid-column: 1; }
+.competition-card:not(.has-logo) > .btn { grid-column: 2; }
+.competition-card:not(.has-logo) .competition-sport { margin-top: 8px; }

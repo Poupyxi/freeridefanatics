@@ -118,6 +118,7 @@ jobs:
             --public-image-path assets/img/competitions --public-image-path assets/img/teams \
             --output ../data/deployment-health.json)
           (cd pipeline && python3 scripts/export_competition_logos.py)
+          (cd pipeline && RF_DATA_SOURCE=notion RF_DATA_PATH=data/notion/riders.json RF_COMPETITIONS_PATH=data/notion/competitions.json python3 scripts/export_competition_pages.py)
           npm run data:sync
           npm test
           npm run build

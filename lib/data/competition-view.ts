@@ -15,9 +15,13 @@ export interface CompetitionView {
   overview: { events: number; ridersScored: number; teams: number; leaders: { men: Leader | null; women: Leader | null } };
   standings: StandingsView;
   results: Record<string, RoundResults>;
+  /** Pages de la prod (build.py), contenu de <main> aux URL du site Next : prioritaires sur le rendu React quand elles existent. */
+  pagesPartial?: boolean;
+  pages?: { season: ProdPage; riders: ProdPage; standings?: ProdPage; rounds: Record<string, ProdPage>; roundOrder: string[] };
   /** Métadonnées par vue, injectées par competition.php : clés "overview", "standings", "round:<slug>". */
   seo: Record<string, { title: string; description: string }>;
 }
+export interface ProdPage { title: string; description: string; html: string }
 export interface Leader { slug: string; name: string; points: number }
 export interface CompetitionIndexRow { id: string; name: string; shortName: string; sport: string; discipline: string; season: number; logo?: { src: string; name: string }; rounds: number; riders: number; teams: number }
 export interface CompetitionIndex { generatedAt: string; competitions: CompetitionIndexRow[] }

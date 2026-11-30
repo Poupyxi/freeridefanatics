@@ -84,8 +84,10 @@ export function getRounds(c: Competition): RoundInfo[] {
     for (const n of after.get(e) ?? []) indeg.set(n, (indeg.get(n) ?? 1) - 1);
   }
   return out.map((event, index) => {
-    const key = slugify(event).replace(/-20\d{2}$/, ""); // l'année ajoutée au titre Notion ne change pas l'URL
-    const known = c.id === "uci-mtb-world-cup-dh-2026" ? UCI_ROUNDS[key] : undefined;
+    // Mêmes URL que la prod (competition_round_path_slug) : seule la Coupe du monde UCI 2026 retire l'année du titre Notion.
+    const uci = c.id === "uci-mtb-world-cup-dh-2026";
+    const key = uci ? slugify(event).replace(/-20\d{2}$/, "") : slugify(event);
+    const known = uci ? UCI_ROUNDS[key] : undefined;
     const month = event.match(/\(([^)]+)\)/)?.[1] ?? "";
     const place = event.replace(/\s*\([^)]*\)/, "").split(",").slice(1).join(",").trim() || event.replace(/\s*\([^)]*\)/, "");
     return {

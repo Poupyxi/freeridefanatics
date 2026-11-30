@@ -103,6 +103,11 @@ jobs:
           notion_changed=false; drive_changed=false
           test "$notion_local" = "$(remote notion-data-version.txt | tr -d '[:space:]')" || notion_changed=true
           test "$drive_local" = "$(remote drive-source-version.txt | tr -d '[:space:]')" || drive_changed=true
+          # A change to the image import rules must re-run the import, not reuse the previous snapshot.
+          deployed_sha="$(remote deployment-source-sha.txt | tr -d '[:space:]')"
+          if test -n "$deployed_sha" && git fetch --quiet --depth=1 origin "$deployed_sha" 2>/dev/null; then
+            git diff --quiet "$deployed_sha" HEAD -- pipeline/import_images.py || drive_changed=true
+          fi
           changed=false
           if test "$notion_changed" = true || test "$drive_changed" = true || test "$FORCE_DEPLOY" = true; then changed=true; fi
           echo "changed=$changed" >> "$GITHUB_OUTPUT"

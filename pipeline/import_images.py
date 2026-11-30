@@ -388,6 +388,27 @@ def remove_equipment_format_siblings(path):
 
 # ---------------------------------------------------------------- riders
 
+def drive_modified_times(src_dir):
+    """Drive ``modifiedTime`` of each file of ``src_dir``, from the sync manifest.
+
+    Keys are file names inside ``src_dir``; empty when no manifest is available
+    (local runs), in which case duplicates fall back to file-name order.
+    """
+    manifest = os.environ.get(
+        "RF_DRIVE_MANIFEST", os.path.join(ROOT, "data", "drive", "live-image-manifest.json"))
+    try:
+        with open(manifest, encoding="utf-8") as handle:
+            records = json.load(handle).get("files", [])
+    except (OSError, ValueError, AttributeError):
+        return {}
+    folder = os.path.basename(os.path.normpath(src_dir)).casefold()
+    times = {}
+    for row in records:
+        parts = str(row.get("path", "")).split("/")
+        if len(parts) >= 2 and parts[-2].casefold() == folder and row.get("modified_time"):
+            times[parts[-1]] = row["modified_time"]
+    return times
+
 def import_riders(riders, src_dir, out_dir, kind, square, force, dry, prune=False):
     """Match library files to riders by Instagram handle."""
     by_handle = {norm_handle(r["instagram"]): r for r in riders if r.get("instagram")}
@@ -404,6 +425,7 @@ def import_riders(riders, src_dir, out_dir, kind, square, force, dry, prune=Fals
     os.makedirs(out_dir, exist_ok=True)
     done, unmatched = [], []
     matched_slugs = set()
+    candidates, riders_by_slug = defaultdict(list), {}
 
     for f in files:
         file_handle = rider_handle_from_filename(f)
@@ -424,6 +446,22 @@ def import_riders(riders, src_dir, out_dir, kind, square, force, dry, prune=Fals
         if not rider:
             unmatched.append(f)
             continue
+        candidates[rider["slug"]].append(f)
+        riders_by_slug[rider["slug"]] = rider
+
+    # Several Drive files can match the same rider (studio portrait + podium
+    # shot…). Keep exactly one, the most recently modified on Drive, so the
+    # result no longer depends on file-name order; list the others.
+    drive_times = drive_modified_times(src_dir)
+    duplicates = []
+    for slug, names in candidates.items():
+        if len(names) > 1:
+            names.sort(key=lambda name: (drive_times.get(name) or "", name), reverse=True)
+            duplicates.append(f"{slug}: garde {names[0]} ; ignore {', '.join(names[1:])}")
+
+    for slug, names in sorted(candidates.items()):
+        f = names[0]
+        rider = riders_by_slug[slug]
         matched_slugs.add(rider["slug"])
         dest = os.path.join(out_dir, f"{rider['slug']}.webp")
         if os.path.exists(dest) and not force:
@@ -460,6 +498,10 @@ def import_riders(riders, src_dir, out_dir, kind, square, force, dry, prune=Fals
                     os.remove(stale)
     verb = "would import" if dry else "imported"
     print(f"{kind}: {len(matched_slugs)}/{len(riders)} riders matched, {len(done)} {verb}")
+    if duplicates:
+        print(f"  doublons ({len(duplicates)}), photo la plus récente du Drive gardée :")
+        for line in duplicates:
+            print(f"    {line}")
     if unmatched:
         print(f"  unmatched files ({len(unmatched)}): {', '.join(unmatched)}")
     if no_photo:

@@ -72,3 +72,6 @@
 .competition-card:not(.has-logo) > :not(.btn) { grid-column: 1; }
 .competition-card:not(.has-logo) > .btn { grid-column: 2; }
 .competition-card:not(.has-logo) .competition-sport { margin-top: 8px; }
+
+/* /competitions : choix Été (vélo) / Hiver (ski & snowboard) au-dessus du filtre d'année. */
+.competition-season-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }

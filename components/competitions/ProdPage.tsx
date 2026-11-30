@@ -9,7 +9,7 @@ import { go } from "@/lib/spa-nav";
  * rebranche les comportements de l'ancien site.js (filtres, classements, apparition des cartes,
  * bannière des étapes UCI) et la navigation interne entre les vues de la compétition.
  */
-export default function ProdPage({ html, competitionId, stagePages }: { html: string; competitionId: string; stagePages: Record<string, string> }) {
+export default function ProdPage({ html, competitionId, stagePages = NO_PAGES }: { html: string; competitionId?: string; stagePages?: Record<string, string> }) {
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = root.current;
@@ -28,7 +28,7 @@ export default function ProdPage({ html, competitionId, stagePages }: { html: st
     uciBanner(el, stagePages);
 
     // Liens vers les autres vues de la même compétition : navigation sans rechargement.
-    on(el, "click", (e) => {
+    if (competitionId) on(el, "click", (e) => {
       const a = (e.target as Element).closest("a");
       if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target || a.hasAttribute("download")) return;
       const href = a.getAttribute("href") ?? "";
@@ -48,6 +48,8 @@ export default function ProdPage({ html, competitionId, stagePages }: { html: st
   const markup = html.replace("<uci-iconic-tour>", `<uci-iconic-tour data-pages="${pages}">`);
   return <div ref={root} className="prod-competition-page" dangerouslySetInnerHTML={{ __html: markup }} />;
 }
+
+const NO_PAGES: Record<string, string> = {};
 
 type On = <K extends keyof HTMLElementEventMap>(t: EventTarget, type: K, fn: (e: HTMLElementEventMap[K]) => void) => void;
 

@@ -1,15 +1,9 @@
-import fs from "node:fs";
-import path from "node:path";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { staticPage } from "@/lib/data/static-pages";
 
-type StaticPage = { title: string; description: string; html: string };
-
-/** Page Brands de la prod (build_brands_directory), exportée par pipeline/scripts/export_competition_pages.py. */
-function brandsPage(): StaticPage | null {
-  const file = path.join(process.cwd(), "data/notion/static-pages/brands.json");
-  try { return JSON.parse(fs.readFileSync(file, "utf8")) as StaticPage; } catch { return null; }
-}
+/** Page Brands de la prod (build_brands_directory). */
+const brandsPage = () => staticPage("brands");
 
 export function generateMetadata(): Metadata {
   const page = brandsPage();

@@ -3,16 +3,20 @@ import { useState } from "react";
 import { useJson } from "@/lib/use-json";
 import type { CompetitionIndex } from "@/lib/data/competition-view";
 import { L } from "./parts";
+import { useSeason } from "@/components/SeasonSwitch";
 
 export default function Hub() {
   const idx = useJson<CompetitionIndex>("/data/competitions/index.json");
-  const [year, setYear] = useState("all");
-  const [season, setSeason] = useState<"summer" | "winter">("summer");
+  const [picked, setPicked] = useState<{ season: string; year: string }>({ season: "summer", year: "all" });
+  const season = useSeason();
+  // Le filtre d'année vaut pour une saison : changer de saison le remet à « All years ».
+  const year = picked.season === season ? picked.year : "all";
+  const setYear = (y: string) => setPicked({ season, year: y });
   const all = idx.status === "ready" ? idx.data.competitions : [];
   // Été (vélo) / hiver (ski, snowboard) : même règle que competition_is_winter dans build.py.
   const isWinter = (c: (typeof all)[number]) => `${c.sport} ${c.discipline} ${c.name}`.toLowerCase().replace(/-/g, " ").split(/\s+/).some((w) => w === "ski" || w === "snowboard");
-  const counts = { summer: all.filter((c) => !isWinter(c)).length, winter: all.filter(isWinter).length };
   const list = all.filter((c) => isWinter(c) === (season === "winter"));
+
   // Années d'une saison : comme l'ancien site, toute année écrite dans la saison, le nom ou l'identifiant.
   const yearsOf = (c: (typeof list)[number]) => [...new Set(`${c.season} ${c.name} ${c.id}`.match(/\b20\d{2}\b/g) ?? [String(c.season)])];
   const years = [...new Set(list.flatMap(yearsOf))].sort().reverse();
@@ -26,14 +30,6 @@ export default function Hub() {
         <div className="section-head">
           <h1 className="label competition-hub-title">Competitions tracked</h1>
           <span className="see-all">{idx.status === "ready" ? `${all.length} competition ${list.length === 1 ? "series" : "series"} currently tracked here` : " "}</span>
-        </div>
-        <div className="filters competition-season-filter" role="group" aria-label="Season">
-          {(["summer", "winter"] as const).map((k) => (
-            <button key={k} type="button" className={`filter-btn${season === k ? " active" : ""}`} aria-pressed={season === k}
-              onClick={() => { setSeason(k); setYear("all"); }}>
-              {k === "summer" ? "Summer · Bike" : "Winter · Ski & Snowboard"} ({counts[k]})
-            </button>
-          ))}
         </div>
         <div className="competition-year-filter">
           <label htmlFor="competition-year-select">Year</label>

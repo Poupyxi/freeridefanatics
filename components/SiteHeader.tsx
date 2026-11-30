@@ -31,10 +31,12 @@ export default function SiteHeader({ groups }: { groups: NavGroup[]; riderCount?
   }, []);
 
   const close = () => setOpen(false);
+  // La bascule été/hiver pilote l'accueil et la liste des compétitions.
+  const isHub = pathname.replace(/(\.html|\/)$/, "") === "/competitions";
   const active = (p: string) => (pathname === p || pathname.startsWith(p + "/") ? "active" : undefined);
 
   return (
-    <header ref={header}>
+    <header ref={header} className={isHub ? "seasonal-home" : undefined}>
       <div className="wrap nav-row">
         <Link className="logo" href="/" onClick={close}>
           <span className="season-logo-pair">
@@ -71,7 +73,7 @@ export default function SiteHeader({ groups }: { groups: NavGroup[]; riderCount?
           <Link href="/equipment" className={active("/equipment")} onClick={close}>Equipment</Link>
         </nav>
         <div className="nav-icons">
-          {pathname === "/" && <SeasonSwitch />}
+          {(pathname === "/" || isHub) && <SeasonSwitch />}
           <button className="nav-toggle" type="button" aria-label={open ? "Close navigation menu" : "Open navigation menu"} aria-expanded={open} aria-controls="primary-navigation" onClick={() => setOpen((o) => !o)}>
             <span /><span /><span />
           </button>

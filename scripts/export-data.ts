@@ -3,7 +3,8 @@
 // Sortie par défaut : out/data. Aucune page n'est générée : ajouter un rider dans Notion = un JSON de plus.
 import fs from "node:fs";
 import path from "node:path";
-import { getRiders, totalPoints } from "../lib/data/riders";
+import { getAllRiders, getRiders, totalPoints } from "../lib/data/riders";
+import { hasDiscipline, type Discipline } from "../lib/domain/disciplines";
 import { getCompetitions, getRoundResults, getRounds } from "../lib/domain/competitions";
 import { standingsView } from "../lib/view/standings";
 import { categorySlug, equipmentImage, getCategories, prettifyCategory } from "../lib/domain/equipment";
@@ -20,6 +21,9 @@ fs.rmSync(ridersDir, { recursive: true, force: true });
 fs.mkdirSync(ridersDir, { recursive: true });
 
 const riders = getRiders();
+// Riders hiver (ski, snowboard) sans discipline VTT : fiche et place dans la liste en mode hiver, comme /winter/riders en prod.
+const winterRiders = getAllRiders().filter((r) => !hasDiscipline(r, "bike") && (hasDiscipline(r, "ski") || hasDiscipline(r, "snowboard")));
+const disciplinesOf = (r: (typeof riders)[number]): Discipline[] => (["bike", "ski", "snowboard"] as const).filter((d) => hasDiscipline(r, d));
 const write = (file: string, data: unknown) => fs.writeFileSync(file, JSON.stringify(data));
 
 const ordinal = (n: number) => { const t = ["th", "st", "nd", "rd"], v = n % 100; return n + (t[(v - 20) % 10] || t[v] || t[0]); };
@@ -52,9 +56,14 @@ const rankKey = (a: (typeof riders)[number], b: (typeof riders)[number]) => {
 };
 const byGender = (g: string) => riders.filter((r) => genderOf(r.gender_category) === g).sort(rankKey);
 const field = { men: byGender("men"), women: byGender("women") };
+const winterField = {
+  men: winterRiders.filter((r) => genderOf(r.gender_category) === "men").sort((a, b) => a.display_name.localeCompare(b.display_name)),
+  women: winterRiders.filter((r) => genderOf(r.gender_category) === "women").sort((a, b) => a.display_name.localeCompare(b.display_name)),
+};
 
 
-for (const r of riders) {
+for (const r of [...riders, ...winterRiders]) {
+  const discipline = disciplinesOf(r)[0] ?? "bike";
   const gender = genderOf(r.gender_category);
   const points = totalPoints(r);
   const season = Math.max(...history(r).map((h) => h.year), r.season ?? new Date().getFullYear());
@@ -112,11 +121,11 @@ for (const r of riders) {
     };
   });
   const comps = [...new Set(rows.map((x) => x.competition))].map((name) => ({ name, count: rows.filter((x) => x.competition === name).length }));
-  const related = field[gender].filter((x) => x !== r).slice(0, 4).map((x) => ({ slug: x.slug, name: x.display_name, team: x.team, points: totalPoints(x) }));
+  const related = (discipline === "bike" ? field : winterField)[gender].filter((x) => x !== r).slice(0, 4).map((x) => ({ slug: x.slug, name: x.display_name, team: x.team, points: totalPoints(x) }));
 
   const description = `${r.display_name}${r.team ? ` (${r.team})` : ""}: full race setup, results and ${points} points.`;
   const view: RiderView = {
-    discipline: "bike",
+    discipline,
     slug: r.slug, name: r.display_name, team: r.team, country: r.country, gender, category: catLabel, points,
     hometown: r.hometown ?? null, age: r.age ?? null, born: r.date_of_birth ?? null,
     instagram: handle ? { handle: `@${handle}`, url: `https://instagram.com/${handle}` } : null,
@@ -126,7 +135,7 @@ for (const r of riders) {
     season,
     results: { rows, competitions: comps }, related,
     seo: {
-      title: `${r.display_name} — Bike Setup & Kit`, description, image: (hero ?? photo)?.src ?? "/img/og-default.png",
+      title: `${r.display_name} — ${discipline === "bike" ? "Bike" : discipline === "ski" ? "Ski" : "Snowboard"} Setup & Kit`, description, image: (hero ?? photo)?.src ?? "/img/og-default.png",
       ld: {
         "@context": "https://schema.org", "@type": "ProfilePage",
         mainEntity: {
@@ -142,8 +151,9 @@ for (const r of riders) {
 
 const index: RiderIndex = {
   generatedAt: new Date().toISOString(),
-  riders: riders.map((r) => ({
-    discipline: "bike" as const,
+  riders: [...riders, ...winterRiders].map((r) => ({
+    discipline: disciplinesOf(r)[0] ?? "bike",
+    disciplines: disciplinesOf(r),
     slug: r.slug, name: r.display_name, team: r.team, country: r.country, countryCode: r.country_code ?? null,
     gender: genderOf(r.gender_category), category: genderOf(r.gender_category) === "men" ? "Men Elite" : "Women Elite",
     points: totalPoints(r), photo: imageSet(`/img/riders/${r.slug}.webp`, 400, 400, true), initials: initialsOf(r.display_name),
@@ -265,7 +275,7 @@ write(path.join(out, "sitemap-paths.json"), {
       return [`/competitions/${c.id}`, `/competitions/${c.id}/riders`, ...(prod.pages.standings ? [`/competitions/${c.id}/standings`] : []), ...prod.pages.roundOrder.map((slug) => `/competitions/${c.id}/rounds/${slug}`)];
     }),
   ],
-  riders: riders.map((r) => `/riders/${r.slug}`),
+  riders: [...riders, ...winterRiders].map((r) => `/riders/${r.slug}`),
   guides: ["en", "fr", "de", "es", "it", "pt", "nl", "pl", "ja", "zh-cn"].map((l) => `/guides/${l}`),
 });
 console.log(`export-data: ${riders.length} riders, ${competitions.length} competitions -> ${out}`);

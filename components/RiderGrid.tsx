@@ -4,15 +4,23 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { RiderIndex, RiderIndexRow } from "@/lib/data/rider-view";
 import { useJson } from "@/lib/use-json";
 import RiderCard from "./RiderCard";
+import { useSeason } from "./SeasonSwitch";
+
+const sports = (r: RiderIndexRow) => r.disciplines ?? [r.discipline];
 
 /** Filtres + recherche d'origine (.filters / .filter-btn / .search-input), état conservé dans l'URL (?filter=&q=). */
 export default function RiderGrid() {
   const loaded = useJson<RiderIndex>("/data/riders/index.json");
-  const riders: RiderIndexRow[] = loaded.status === "ready" ? loaded.data.riders : [];
+  // Comme la prod : riders VTT en été, ski et snowboard en hiver (bascule du header).
+  const season = useSeason();
+  const winter = season === "winter";
+  const all = loaded.status === "ready" ? loaded.data.riders : null;
+  const riders: RiderIndexRow[] = useMemo(() => (all ?? []).filter((r) => winter ? sports(r).some((d) => d !== "bike") : sports(r).includes("bike")), [all, winter]);
   const sp = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const filter = sp.get("filter") ?? "all";
+  const wanted = sp.get("filter") ?? "all";
+  const filter = !winter && (wanted === "ski" || wanted === "snowboard") ? "all" : wanted;
   const q = sp.get("q") ?? "";
 
   const update = (patch: Record<string, string>) => {
@@ -29,6 +37,7 @@ export default function RiderGrid() {
     return riders.filter((r) => {
       if (filter === "men" && r.gender !== "men") return false;
       if (filter === "women" && r.gender !== "women") return false;
+      if ((filter === "ski" || filter === "snowboard") && !sports(r).includes(filter)) return false;
       return !needle || `${r.name} ${r.country ?? ""} ${r.team ?? ""} ${r.category}`.toLowerCase().includes(needle);
     });
   }, [riders, filter, q]);
@@ -46,6 +55,8 @@ export default function RiderGrid() {
         {btn("all", "All", riders.length)}
         {btn("men", "Men", men)}
         {btn("women", "Women", women)}
+        {winter && btn("ski", "Ski", riders.filter((r) => sports(r).includes("ski")).length)}
+        {winter && btn("snowboard", "Snowboard", riders.filter((r) => sports(r).includes("snowboard")).length)}
         <label className="search-label">
           <span className="visually-hidden">Search riders</span>
           <input className="search-input" type="search" placeholder="Search a rider, team, country..." defaultValue={q} onChange={(e) => update({ q: e.target.value })} />

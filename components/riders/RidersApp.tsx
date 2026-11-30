@@ -5,6 +5,7 @@ import { useJson } from "@/lib/use-json";
 import type { RiderView } from "@/lib/data/rider-view";
 import RiderGrid from "../RiderGrid";
 import RiderProfile from "../RiderProfile";
+import { useSeason } from "../SeasonSwitch";
 
 const LIST_META = {
   title: "All Riders | RidersFanatics",
@@ -29,6 +30,7 @@ export default function RidersApp({ initial }: { initial: "list" | "profile" }) 
   const path = usePath();
   const view: View = path === null ? (initial === "list" ? { kind: "list" } : { kind: "profile", slug: null }) : parse(path);
   const first = useRef(true);
+  const winter = useSeason() === "winter";
 
   const slug = view.kind === "profile" ? view.slug : null;
   const loaded = useJson<RiderView>(slug ? `/data/riders/${slug}.json` : null);
@@ -48,9 +50,19 @@ export default function RidersApp({ initial }: { initial: "list" | "profile" }) 
       <section className="section" id="grid" style={{ paddingTop: 32 }}>
         <div className="wrap">
           <div className="directory-intro">
-            <div className="label">2026 rider database</div>
-            <h1>Professional mountain bike riders and race setups</h1>
-            <p>Browse verified rider profiles, competition results, teams and documented equipment. Use the filters to compare the men’s and women’s fields or search directly by rider, team or country.</p>
+            {winter ? (
+              <>
+                <div className="label">Winter rider database</div>
+                <h1>Professional Ski and Snowboard riders</h1>
+                <p>Browse verified Ski and Snowboard athlete profiles, competition results, teams and documented equipment.</p>
+              </>
+            ) : (
+              <>
+                <div className="label">2026 rider database</div>
+                <h1>Professional mountain bike riders and race setups</h1>
+                <p>Browse verified rider profiles, competition results, teams and documented equipment. Use the filters to compare the men’s and women’s fields or search directly by rider, team or country.</p>
+              </>
+            )}
           </div>
           <Suspense fallback={null}><RiderGrid /></Suspense>
         </div>

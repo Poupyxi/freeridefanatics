@@ -44,6 +44,8 @@ export interface RiderView {
 /** Ligne de /data/riders/index.json : de quoi afficher la grille et filtrer sans charger chaque fiche. */
 export interface RiderIndexRow {
   discipline: "bike" | "ski" | "snowboard";
+  /** Toutes les disciplines du rider (un rider multisport apparaît en été et en hiver). */
+  disciplines: ("bike" | "ski" | "snowboard")[];
   slug: string; name: string; team: string | null; country: string | null; countryCode: string | null;
   gender: "men" | "women"; category: string; points: number; photo: ImageSet | null; initials: string;
 }

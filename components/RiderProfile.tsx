@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { spaClick, warm } from "@/lib/spa-nav";
 import Picture from "./Picture";
 import ZoomImage from "./ZoomImage";
@@ -32,6 +32,13 @@ function TeamIdentity({ team, logo }: { team: string; logo?: { src: string; nega
       <strong>{team}</strong>
     </span>
   );
+}
+
+/** Fiche winter reprise de la prod : HTML exporté par export_competition_pages.py, animations « reveal » affichées. */
+function WinterRider({ html }: { html: string }) {
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => { root.current?.querySelectorAll(".reveal").forEach((x) => x.classList.add("in-view")); }, [html]);
+  return <div className="section winter-rider-page" style={{ paddingTop: 18 }} ref={root} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 const anchorOf = (v: string) => v.toLowerCase().trim().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "section";
@@ -68,6 +75,9 @@ export default function RiderProfile({ slug }: { slug: string | null }) {
       </div>
     );
   }
+
+  // Rider ski / snowboard : fiche de la prod (build_winter_rider_page), équipement winter compris.
+  if (r.prodHtml) return <WinterRider html={r.prodHtml} />;
 
   const activeComp = competition ?? r.results.competitions[0]?.name ?? null;
   const rows = r.results.rows.filter((x) => !activeComp || x.competition === activeComp);

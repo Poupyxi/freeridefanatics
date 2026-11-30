@@ -4,13 +4,21 @@ import Rankings from "@/components/home/Rankings";
 import BestEquipment from "@/components/home/BestEquipment";
 import Faq from "@/components/home/Faq";
 import CtaDark from "@/components/home/CtaDark";
-import { getRiders } from "@/lib/data/riders";
+import { getAllRiders, getRiders } from "@/lib/data/riders";
+import { hasDiscipline } from "@/lib/domain/disciplines";
 import { getCompetitions } from "@/lib/domain/competitions";
 import { carouselCategories } from "@/lib/domain/equipment";
 import { standingsView } from "@/lib/view/standings";
 
 export default function Home() {
   const riders = getRiders();
+  // Riders ski / snowboard (hors VTT), comme les pages /winter de la prod.
+  const winterRiders = getAllRiders().filter((r) => !hasDiscipline(r, "bike") && (hasDiscipline(r, "ski") || hasDiscipline(r, "snowboard")));
+  const winter = {
+    count: winterRiders.length,
+    ski: winterRiders.filter((r) => hasDiscipline(r, "ski")).map((r) => r.slug),
+    snowboard: winterRiders.filter((r) => hasDiscipline(r, "snowboard")).map((r) => r.slug),
+  };
   const comp = getCompetitions()[0];
   const categories = carouselCategories();
   const jsonLd = [
@@ -19,7 +27,7 @@ export default function Home() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <Hero riderCount={riders.length} slugs={riders.map((r) => r.slug)} />
+      <Hero riderCount={getAllRiders().length} slugs={riders.map((r) => r.slug)} winter={winter} />
       <Explore />
       <div data-season-scope="summer">
         {comp && <Rankings view={standingsView(comp)} />}

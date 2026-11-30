@@ -16,6 +16,7 @@ import { genderOf } from "../lib/domain/ladders";
 import { STAGES, compareRound, countsAsStart, hasPoints, historyPlace, resultStage, resultStatus, roundSortKey, stageSummary, timeValue, type Stage } from "../lib/domain/results";
 import { imageSet } from "../lib/images";
 import { SITE_URL } from "../lib/site";
+import { staticPage } from "../lib/data/static-pages";
 import type { BannerPart, EquipGroupView, EquipItemView, RiderIndex, RiderView } from "../lib/data/rider-view";
 import type { CompetitionCard, CompetitionIndex, CompetitionView, RoundResultRow, RoundResults, RoundTeamRow, StageView } from "../lib/data/competition-view";
 
@@ -67,7 +68,7 @@ const winterField = {
 
 
 // Diagnostic publié dans le log de déploiement : teams et vélos de team trouvés.
-const diag = { riders: 0, withTeam: 0, withHistory: 0, noEquipment: 0, noEquipmentWithTeam: 0, teamBike: 0, unmatched: new Set<string>(), noLogo: new Set<string>() };
+const diag = { winterPages: 0, riders: 0, withTeam: 0, withHistory: 0, noEquipment: 0, noEquipmentWithTeam: 0, teamBike: 0, unmatched: new Set<string>(), noLogo: new Set<string>() };
 
 for (const r of [...riders, ...winterRiders]) {
   const discipline = disciplinesOf(r)[0] ?? "bike";
@@ -170,6 +171,14 @@ for (const r of [...riders, ...winterRiders]) {
       },
     },
   };
+  // Ski / snowboard : la fiche de la prod (équipement winter, titre et description SEO) quand elle est exportée.
+  const winterPage = discipline === "bike" ? null : staticPage(`winter-riders/${r.slug}`);
+  if (winterPage) {
+    view.prodHtml = winterPage.html;
+    view.seo.title = winterPage.title.replace(/\s*\|\s*RidersFanatics\s*$/, "") || view.seo.title;
+    view.seo.description = winterPage.description || view.seo.description;
+    diag.winterPages++;
+  }
   write(path.join(ridersDir, `${r.slug}.json`), view);
 }
 
@@ -330,6 +339,7 @@ write(path.join(out, "sitemap-paths.json"), {
 });
 console.log(`export-data: ${riders.length} riders, ${competitions.length} competitions -> ${out}`);
 console.log(`export-data teams: ${diag.withTeam}/${diag.riders} riders VTT avec team (historique Notion: ${diag.withHistory}), ${diag.noEquipment} sans équipement dont ${diag.noEquipmentWithTeam} avec team, vélo de team affiché: ${diag.teamBike}`);
+console.log(`export-data winter: ${winterRiders.length} riders ski/snowboard, ${diag.winterPages} fiches de la prod`);
 if (diag.unmatched.size) console.log(`export-data teams sans vélo de team: ${[...diag.unmatched].sort().join(" | ")}`);
 if (diag.noLogo.size) console.log(`export-data teams sans logo: ${[...diag.noLogo].sort().join(" | ")}`);
 if (diag.riders && !diag.withTeam) console.log("::warning::Aucun rider n'a de team : la base Notion Team Rider Link n'est peut-être pas partagée avec l'intégration.");

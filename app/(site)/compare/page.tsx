@@ -1,22 +1,28 @@
 import type { Metadata } from "next";
-import { getCategories } from "@/lib/domain/equipment";
-import CompareView, { type CompareProduct } from "@/components/CompareView";
+import Link from "next/link";
+import CompareView from "@/components/CompareView";
+import BodyClass from "@/components/BodyClass";
 
-export const metadata: Metadata = { title: "Compare equipment", description: "Compare up to four products side by side using tracked riders, teams and competition points.", alternates: { canonical: "/compare" } };
+export const metadata: Metadata = {
+  title: { absolute: "Compare Professional Downhill Equipment | RidersFanatics" },
+  description: "Compare up to four professional downhill products by tracked riders, teams, podiums and competition points on RidersFanatics.",
+  alternates: { canonical: "/compare" },
+};
 
+/** Comparateur de la prod (build_compare_page), sans l'encadré « How to read » ni le guide. */
 export default function ComparePage() {
-  const products: CompareProduct[] = getCategories().flatMap((c) =>
-    c.products.map((p) => ({
-      id: p.id, category: c.category, categoryLabel: c.plural, brand: p.brand, model: p.model, points: p.points,
-      image: p.image?.src ?? null, link: p.link,
-      riders: p.riders.map((r) => ({ slug: r.slug, name: r.display_name, team: r.team })),
-    })),
-  );
   return (
-    <div className="container" style={{ paddingBlock: 40 }}>
-      <p className="eyebrow">Simple comparison · Up to 4 products</p>
-      <h1 className="h1" style={{ margin: "8px 0 24px" }}>Compare race equipment</h1>
-      <CompareView products={products} />
-    </div>
+    <>
+      <BodyClass name="compare-page" />
+      <section className="hero compare-hero"><div className="wrap hero-inner">
+        <div className="label">Simple comparison · Up to 4 products</div>
+        <h1>Compare race equipment.</h1>
+        <p className="sub">Place products from the same category side by side using verified RidersFanatics data: tracked riders, teams, podiums and points in the current competition.</p>
+      </div></section>
+      <div className="wrap"><nav className="breadcrumbs" aria-label="Breadcrumb"><Link href="/">Home</Link><span aria-hidden="true">/</span><Link href="/equipment">Equipment</Link><span aria-hidden="true">/</span><span aria-current="page">Compare</span></nav></div>
+      <section className="section"><div className="wrap">
+        <div data-compare-page aria-live="polite"><CompareView /></div>
+      </div></section>
+    </>
   );
 }

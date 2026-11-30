@@ -533,7 +533,7 @@ def equipment_model_without_rider(main_model, rider_name=""):
     if not model or not name_parts:
         return model
     for ordered in (name_parts, list(reversed(name_parts))):
-        pattern = r"[\s._-]+".join(re.escape(part) for part in ordered)
+        pattern = r"[\s._-]*".join(re.escape(part) for part in ordered)
         model = re.sub(pattern, " ", model, flags=re.I)
     return re.sub(r"\s+", " ", model).strip(" _-.,")
 
@@ -4358,8 +4358,54 @@ def build_rankings_section(riders):
   </div>
 </section>"""
 
+EQUIPMENT_VARIANT_WORDS = {
+    "custom", "pure", "white", "black", "raw", "chrome", "gloss", "glossy", "matte", "satin",
+    "ltd", "limited", "edition", "signature", "replica", "colorway", "colourway", "livery",
+    "red", "blue", "green", "orange", "yellow", "grey", "gray", "silver", "gold", "pink", "purple",
+}
+YEAR_TOKEN = re.compile(r"(?<![0-9])(?:19|20)[0-9]{2}(?![0-9])")
+
+
+def equipment_family(category, brand, main_model, rider_name=""):
+    """Group custom race variants of one product under a single family.
+
+    Riders often get a personal paint job or a team build of the same frame,
+    and Notion records it as its own product ("Supreme DH V5.2 Pure White 2027
+    Amaury Pierron", "Supreme DH V5_Mullet 29/27.5"). Rankings must count those
+    riders on one product, so the family drops what only describes the variant:
+    the rider's name, the "_detail" suffix, a repeated brand prefix, the model
+    year, colour and "custom" words, sizes and the minor version (V5.2 -> V5).
+    Returns (family model, variant label); the label keeps the year and the
+    minor version so the rider's exact build stays visible.
+    """
+    model = equipment_model_without_rider(main_model, rider_name)
+    parts = [part.strip() for part in re.split(r"_", model) if part.strip()]
+    if len(parts) > 1 and norm_product_text(parts[0]) == norm_product_text(brand):
+        parts = parts[1:]
+    head = parts[0] if parts else ""
+    tokens = head.split()
+    if tokens and norm_product_text(tokens[0]) == norm_product_text(brand) and len(tokens) > 1:
+        tokens = tokens[1:]
+    head = " ".join(tokens)
+    years = YEAR_TOKEN.findall(model)
+    versions = re.findall(r"\bV\d+(?:\.\d+)+\b", head, flags=re.I)
+    family = YEAR_TOKEN.sub(" ", head)
+    family = re.sub(r"\b(V\d+)(?:\.\d+)+\b", r"\1", family, flags=re.I)
+    family = re.sub(r"\b\d+(?:\.\d+)?\s?mm\b", " ", family, flags=re.I)
+    family = re.sub(r"\brise\b", " ", family, flags=re.I)
+    family = " ".join(word for word in family.split() if norm_product_text(word) not in EQUIPMENT_VARIANT_WORDS)
+    family = family.strip(" -,.") or head or model
+    if family.isupper() and len(family) > 4:
+        family = " ".join(word if len(word) <= 3 or any(ch.isdigit() for ch in word) else word.capitalize() for word in family.split())
+    variant = " · ".join(dict.fromkeys([*(v.upper() for v in versions), *years]))
+    return family, variant
+
+
 def collect_equipment(riders):
-    """Category/product facts used by SEO equipment pages."""
+    """Category/product facts used by SEO equipment pages.
+
+    Custom variants are grouped under their product family (see
+    equipment_family) so a frame shows the real number of riders on it."""
     by_cat = {}
     for rider in riders:
         seen = set()
@@ -4371,19 +4417,53 @@ def collect_equipment(riders):
             # them as products in category rankings or their statistics.
             if not cat or not is_rankable_equipment_product(model):
                 continue
-            key = (cat, norm_product_text(brand), norm_product_text(model))
+            family, variant = equipment_family(cat, brand, model, rider.get("name") or rider.get("display_name") or "")
+            key = (cat, norm_product_text(brand), norm_product_text(family))
             if key in seen:
                 continue
             seen.add(key)
-            product = by_cat.setdefault(cat, {}).setdefault((brand, model), {
-                "brand": brand, "model": model, "riders": [], "points": 0,
-                "link": None, "amazon_link": None,
-            })
+            products = by_cat.setdefault(cat, {})
+            product = next((value for (b, m), value in products.items()
+                            if norm_product_text(b) == key[1] and norm_product_text(value["model"]) == key[2]), None)
+            if product is None:
+                product = products.setdefault((brand, family), {
+                    "brand": brand, "model": family, "riders": [], "points": 0,
+                    "link": None, "amazon_link": None, "source_models": [], "variants": {},
+                })
             product["riders"].append(rider)
             product["points"] += rider_total_points(rider)
+            if model not in product["source_models"]:
+                product["source_models"].append(model)
+            if variant:
+                product["variants"][rider.get("slug")] = variant
             product["link"] = product["link"] or item.get("affiliate_link")
             product["amazon_link"] = product["amazon_link"] or item.get("amazon_link")
     return by_cat
+
+
+def product_photos(category, product):
+    """Photos of a product family: the family name first, then each variant."""
+    for model in [product["model"], *product.get("source_models", [])]:
+        photos = equipment_photos(category, product["brand"], model)
+        if photos:
+            return photos
+    return []
+
+
+def product_photo(category, product):
+    photos = product_photos(category, product)
+    return photos[0] if photos else None
+
+
+def product_podiums(product):
+    """Podium finishes (top 3) recorded by the riders using this product."""
+    return sum(1 for rider in product["riders"] for h in (rider.get("competition_history") or [])
+               if isinstance(h.get("place"), int) and 1 <= h["place"] <= 3)
+
+
+def product_wins(product):
+    return sum(1 for rider in product["riders"] for h in (rider.get("competition_history") or []) if h.get("place") == 1)
+
 
 def equipment_category_path(category):
     return f"/equipment/{equip_image_slug(category, '', '')}.html"
@@ -4506,7 +4586,7 @@ def equipment_product_ranking(category, products, asset_prefix="", category_href
         rider_preview = ", ".join(rider_names[:3])
         if len(rider_names) > 3:
             rider_preview += f" +{len(rider_names) - 3}"
-        photo = has_equip_photo(category, product["brand"], product["model"])
+        photo = product_photo(category, product)
         media = (
             f'<img src="{asset_prefix}assets/img/equipment/{photo}" alt="{esc_attr(title)}" loading="lazy">'
             if photo else
@@ -4528,7 +4608,7 @@ def equipment_category_card(category, products, index):
     riders = {r["slug"] for p in ranked for r in p["riders"]}
     leader = ranked[0] if ranked else {"brand": "", "model": "", "points": 0}
     leader_name = " ".join([leader["brand"], leader["model"]]).strip()
-    photo = has_equip_photo(category, leader["brand"], leader["model"]) if leader_name else None
+    photo = product_photo(category, leader) if leader_name else None
     group = DIRECTORY_GROUP_MAP.get(category, "Frame & suspension")
     media = (f'<img src="assets/img/equipment/{photo}" alt="{esc_attr(leader_name)}" loading="lazy">'
              if photo else f'<span class="equipment-category-icon" aria-hidden="true">{DIRECTORY_GROUP_ICONS[group]}</span>')
@@ -4549,7 +4629,7 @@ def equipment_hero_visual(by_cat, asset_prefix=""):
             continue
         leader = ranked[0]
         title = " ".join([leader["brand"], leader["model"]]).strip()
-        photo = has_equip_photo(category, leader["brand"], leader["model"])
+        photo = product_photo(category, leader)
         image = (f'<img src="{asset_prefix}assets/img/equipment/{photo}" alt="{esc_attr(title)}">' if photo else
                  f'<span class="equipment-hero-icon">{DIRECTORY_GROUP_ICONS[DIRECTORY_GROUP_MAP.get(category, "Frame & suspension")]}</span>')
         cards.append(f'''<figure class="equipment-hero-product hero-product-{slot}">{image}<figcaption><span>{esc(equipment_category_plural(category))}</span><strong>{esc(title)}</strong></figcaption></figure>''')
@@ -4899,8 +4979,16 @@ def build_equipment_category_page(category, products, winter=False):
     schema_items = []
     for position, p in enumerate(ranked, 1):
         title = " ".join([p["brand"], p["model"]]).strip()
-        rider_links = "".join(f'<a href="{rider_root}/{r["slug"]}.html">{esc(r["display_name"])}</a>' for r in sorted(p["riders"], key=lambda x: season_rank_key(x)))
-        photos = equipment_photos(category, p["brand"], p["model"])
+        variants = p.get("variants") or {}
+        if len(set(variants.values())) < 2:
+            variants = {}
+        rider_links = "".join(
+            f'<a href="{rider_root}/{r["slug"]}.html">{esc(r["display_name"])}'
+            + (f' <small class="equipment-variant">{esc(variants[r["slug"]])}</small>' if variants.get(r["slug"]) else "")
+            + '</a>'
+            for r in sorted(p["riders"], key=lambda x: season_rank_key(x)))
+        podiums = product_podiums(p)
+        photos = product_photos(category, p)
         photo = photos[0] if photos else None
         photo_html = (f'<span class="equipment-photo-pair">' + "".join(
             f'<img src="{root_prefix}assets/img/equipment/{item}" alt="{esc_attr(title)}" loading="lazy" width="80" height="120">'
@@ -4924,13 +5012,16 @@ def build_equipment_category_page(category, products, winter=False):
                 for r in sorted(p["riders"], key=lambda x: season_rank_key(x))
             ],
             "teams": sorted({r.get("team") or "Privateer" for r in p["riders"]}),
+            "podiums": podiums,
+            "wins": product_wins(p),
+            "variants": sorted(set((p.get("variants") or {}).values())),
             "image": f"/assets/img/equipment/{photo}" if photo else "",
             "productUrl": p["link"] or p["amazon_link"] or "",
             "competition": CURRENT_COMPETITION["name"],
         }
         compare_json = esc_attr(json.dumps(compare_payload, ensure_ascii=False, separators=(",", ":")))
         compare_button = f'<button class="compare-toggle" type="button" data-compare-product="{compare_json}" aria-pressed="false">Compare</button>'
-        rows.append(f'''<article class="equipment-rank-card"><span class="equipment-rank">{position:02d}</span>{photo_html}<div class="equipment-rank-main"><div class="label">{esc(label)}</div><h2>{esc(title)}</h2><p><strong>{p['points']} pts</strong> · {len(p['riders'])} tracked rider{'s' if len(p['riders']) != 1 else ''}</p><div class="equipment-riders">{rider_links}</div><div class="equip-actions">{compare_button}{external}</div></div></article>''')
+        rows.append(f'''<article class="equipment-rank-card"><span class="equipment-rank">{position:02d}</span>{photo_html}<div class="equipment-rank-main"><div class="label">{esc(label)}</div><h2>{esc(title)}</h2><p><strong>{p['points']} pts</strong> · {len(p['riders'])} tracked rider{'s' if len(p['riders']) != 1 else ''}{f" · {podiums} podium{'s' if podiums != 1 else ''}" if podiums else ''}</p><div class="equipment-riders">{rider_links}</div><div class="equip-actions">{compare_button}{external}</div></div></article>''')
         schema_items.append({"@type": "ListItem", "position": position, "name": title})
     leader = " ".join([ranked[0]["brand"], ranked[0]["model"]]).strip() if ranked else "—"
     brand_count = len({p["brand"] for p in ranked if p["brand"]})

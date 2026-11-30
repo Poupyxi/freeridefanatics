@@ -7,7 +7,8 @@ import { getAllRiders, getRiders, totalPoints } from "../lib/data/riders";
 import { hasDiscipline, type Discipline } from "../lib/domain/disciplines";
 import { getCompetitions, getRoundResults, getRounds } from "../lib/domain/competitions";
 import { standingsView } from "../lib/view/standings";
-import { categorySlug, equipmentImage, getCategories, prettifyCategory } from "../lib/domain/equipment";
+import { canonicalProduct, categorySlug, equipmentImage, getCategories, prettifyCategory } from "../lib/domain/equipment";
+import { normText } from "../lib/domain/text";
 import { genderOf } from "../lib/domain/ladders";
 import { STAGES, compareRound, countsAsStart, hasPoints, historyPlace, resultStage, resultStatus, roundSortKey, stageSummary, timeValue, type Stage } from "../lib/domain/results";
 import { imageSet } from "../lib/images";
@@ -161,6 +162,27 @@ const index: RiderIndex = {
 };
 write(path.join(ridersDir, "index.json"), index);
 
+// Réserve du bloc de 3 cartes en bas de page (promo-pool.js de la prod) : riders tirés au hasard
+// dans la discipline de la page (rider affiché, ou saison choisie) et une pièce de leur matériel.
+write(path.join(out, "promo-pool.json"), {
+  riders: [...riders, ...winterRiders].map((r) => {
+    const seen = new Set<string>();
+    const equipment = r.equipment.flatMap((e) => {
+      const model = (e.model_detail ?? "").split(";")[0].trim();
+      if (!e.category || !model) return [];
+      const [brand, m] = canonicalProduct(e.category, e.brand, model);
+      const key = `${e.category}|${normText(brand)}|${normText(m)}`;
+      if (seen.has(key)) return [];
+      seen.add(key);
+      return [{ key, category: prettifyCategory(e.category), name: [brand, m].filter(Boolean).join(" "), photo: equipmentImage(e.category, e.brand, e.model_detail, r.slug, r.display_name)?.src ?? null, href: `/equipment/${categorySlug(e.category)}` }];
+    });
+    return {
+      slug: r.slug, name: r.display_name, team: r.team || "Independent rider", gender: genderOf(r.gender_category),
+      disciplines: disciplinesOf(r), photo: imageSet(`/img/riders/${r.slug}.webp`, 400, 400, true)?.src ?? null, equipment,
+    };
+  }),
+});
+
 /** title_with_site de build.py : première variante qui tient en 75 caractères avec « | RidersFanatics ». */
 const pick = (variants: string[]) => variants.find((v) => `${v} | RidersFanatics`.length <= 75) ?? variants[variants.length - 1];
 const fitMeta = (d: string) => (d.length <= 160 ? d : `${d.slice(0, 157).replace(/\s+\S*$/, "")}…`);
@@ -266,7 +288,7 @@ write(path.join(compsDir, "index.json"), compIndex);
 write(path.join(out, "sitemap-paths.json"), {
   site: SITE_URL,
   static: [
-    "/", "/riders", "/standings", "/competitions", "/equipment", "/compare", "/contact",
+    "/", "/riders", "/standings", "/competitions", "/equipment", "/brands", "/compare", "/contact",
     "/about", "/methodology", "/data-license", "/affiliate-disclosure", "/privacy",
     ...getCategories().map((c) => `/equipment/${c.slug}`),
     ...getCompetitions().flatMap((c) => {

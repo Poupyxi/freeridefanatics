@@ -34,14 +34,11 @@ export default function SiteHeader({ years }: { years: NavYear[]; riderCount?: n
   // Le menu Competitions suit la bascule été/hiver (vélo en été, ski et snowboard en hiver).
   const season = useSeason();
   const menu = years.map((y) => ({ year: y.year, count: season === "winter" ? y.winter : y.summer })).filter((y) => y.count > 0);
-  // La bascule été/hiver pilote l'accueil et la liste des compétitions.
-  const clean = pathname.replace(/(\.html|\/)$/, "");
-  // Pages qui suivent la bascule été/hiver : liste des compétitions et liste des riders.
-  const isHub = clean === "/competitions" || clean === "/riders";
   const active = (p: string) => (pathname === p || pathname.startsWith(p + "/") ? "active" : undefined);
 
+  // Bascule été/hiver sur toutes les pages, comme en prod (seasonal-home porte ses styles).
   return (
-    <header ref={header} className={isHub ? "seasonal-home" : undefined}>
+    <header ref={header} className="seasonal-home">
       <div className="wrap nav-row">
         <Link className="logo" href="/" onClick={close}>
           <span className="season-logo-pair">
@@ -77,7 +74,7 @@ export default function SiteHeader({ years }: { years: NavYear[]; riderCount?: n
           <Link href="/equipment" className={active("/equipment")} onClick={close}>Equipment</Link>
         </nav>
         <div className="nav-icons">
-          {(pathname === "/" || isHub) && <SeasonSwitch />}
+          <SeasonSwitch />
           <button className="nav-toggle" type="button" aria-label={open ? "Close navigation menu" : "Open navigation menu"} aria-expanded={open} aria-controls="primary-navigation" onClick={() => setOpen((o) => !o)}>
             <span /><span /><span />
           </button>

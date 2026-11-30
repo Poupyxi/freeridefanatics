@@ -1,5 +1,4 @@
-import Link from "next/link";
-import Picture from "@/components/Picture";
+import PromoCards, { type PromoCard } from "./PromoCards";
 import { getCompetitions, getRoundResults, getRounds } from "@/lib/domain/competitions";
 import { canonicalProduct, categorySlug, prettifyCategory } from "@/lib/domain/equipment";
 import { imageSet } from "@/lib/images";
@@ -28,33 +27,24 @@ function commonEquipment(a: Rider, b: Rider) {
   return null;
 }
 
+/**
+ * Bloc de 3 cartes au-dessus du pied de page, sur toutes les pages (promo-strip de la prod).
+ * Rendu statique : vainqueurs femmes / hommes de la dernière course et leur matériel commun.
+ * Côté navigateur, PromoCards propose ensuite des riders au hasard de la même discipline que la page.
+ */
 export default function PromoStrip() {
   const w = winnerOf("women"), m = winnerOf("men");
   if (!w || !m) return null;
   const common = commonEquipment(w.rider, m.rider);
-  const card = (role: string, x: NonNullable<typeof w>) => (
-    <article className="promo-card" key={role}>
-      <div className="promo-card-media">{x.rider.photo ? <Picture image={x.rider.photo} alt="" /> : <span className="initials" aria-hidden="true">{x.rider.display_name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2)}</span>}</div>
-      <div className="promo-card-copy"><span className="direct-ad-disclosure">Top 1 {role} · Last race</span><strong>{x.rider.display_name}</strong><p>{x.event}</p></div>
-      <a className="promo-card-link" href={`/riders/${x.rider.slug}`}>View winner <span aria-hidden="true">→</span></a>
-    </article>
-  );
+  const rider = (role: "women" | "men", x: NonNullable<typeof w>): PromoCard => ({
+    role, label: `Top 1 ${role === "women" ? "Women" : "Men"} · Last race`, title: x.rider.display_name, note: x.event,
+    href: `/riders/${x.rider.slug}`, link: "View winner", image: x.rider.photo ?? null,
+    initials: x.rider.display_name.split(/\s+/).map((p) => p[0]).join("").slice(0, 2),
+  });
   const img = common && imageSet(`/img/equipment/${slugify(common.cat)}-${slugify(common.br)}-${slugify(common.m)}.webp`, 600, 600, true);
-  return (
-    <div data-season-scope="summer"><aside className="direct-ad promo-strip" aria-label="Latest winners and equipment">
-      <div className="wrap">
-        <div className="promo-grid">
-          {card("Women", w)}
-          {common && (
-            <article className="promo-card">
-              <div className="promo-card-media">{img && <Picture image={img} alt="" />}</div>
-              <div className="promo-card-copy"><span className="direct-ad-disclosure">Common equipment · {prettifyCategory(common.cat)}</span><strong>{common.br} {common.m}</strong><p>Used by both last-race winners.</p></div>
-              <Link className="promo-card-link" href={`/equipment/${categorySlug(common.cat)}`}>Explore category <span aria-hidden="true">→</span></Link>
-            </article>
-          )}
-          {card("Men", m)}
-        </div>
-      </div>
-    </aside></div>
-  );
+  const equipment: PromoCard | null = common ? {
+    role: "equipment", label: `Common equipment · ${prettifyCategory(common.cat)}`, title: `${common.br} ${common.m}`,
+    note: "Used by both last-race winners.", href: `/equipment/${categorySlug(common.cat)}`, link: "Explore category", image: img || null, initials: "+",
+  } : null;
+  return <PromoCards initial={[rider("women", w), ...(equipment ? [equipment] : []), rider("men", m)]} />;
 }

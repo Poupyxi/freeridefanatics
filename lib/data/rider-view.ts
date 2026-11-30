@@ -28,7 +28,8 @@ export interface RiderView {
   age: number | null;
   born: string | null;
   instagram: { handle: string; url: string } | null;
-  bullets: string[];
+  /** Palmarès groupé par compétition (rider_bio_html de build.py). */
+  achievements: { label: string; items: string[] }[];
   photo: ImageSet | null;
   hero: ImageSet | null;
   initials: string;

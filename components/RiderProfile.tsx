@@ -88,7 +88,17 @@ export default function RiderProfile({ slug }: { slug: string | null }) {
               {r.instagram && <div className="item"><span>Instagram</span><a className="ig-link" href={r.instagram.url} target="_blank" rel="noopener">{r.instagram.handle}</a></div>}
               {r.team && <div className="item"><span>Team</span>{r.team}</div>}
             </div>
-            {r.bullets.length > 0 && <ul className="rider-bio" style={{ listStyle: "disc", paddingLeft: 18 }}>{r.bullets.map((b, i) => <li key={i}>{b}</li>)}</ul>}
+            {/* Palmarès par compétition, comme la prod (listes imbriquées rider-palmares-list). */}
+            {r.achievements.length > 0 && (r.achievements.some((g) => g.items.length) ? (
+              <div className="rider-bio rider-bio-structured">
+                <h2 className="rider-palmares-title">Achievements</h2>
+                <ul className="rider-palmares-list">
+                  {r.achievements.map((g, i) => g.items.length
+                    ? <li key={i} className="palmares-group">{g.label}<ul>{g.items.map((it, j) => <li key={j}>{it}</li>)}</ul></li>
+                    : <li key={i}>{g.label}</li>)}
+                </ul>
+              </div>
+            ) : <ul className="rider-bio rider-bio-legacy">{r.achievements.map((g, i) => <li key={i}>{g.label}</li>)}</ul>)}
             {/* Comme l'original : le partage « bike check » n'existe qu'en préproduction. */}
             {IS_PREPROD_CLIENT && <div style={{ marginTop: 16 }}>
               <ShareDialog

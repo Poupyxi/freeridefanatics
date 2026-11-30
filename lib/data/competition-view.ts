@@ -23,5 +23,7 @@ export interface CompetitionView {
 }
 export interface ProdPage { title: string; description: string; html: string }
 export interface Leader { slug: string; name: string; points: number }
-export interface CompetitionIndexRow { id: string; name: string; shortName: string; sport: string; discipline: string; season: number; logo?: { src: string; name: string }; rounds: number; riders: number; teams: number }
+/** Carte du hub telle que la calcule build.py : statut d'après les dates, compteurs non nuls, date de la dernière course. */
+export interface CompetitionCard { status: string; statusClass: string; stats: [number, string][]; latestRaceDate: string; displayName: string }
+export interface CompetitionIndexRow { id: string; name: string; shortName: string; sport: string; discipline: string; season: number; logo?: { src: string; name: string }; rounds: number; riders: number; teams: number; card?: CompetitionCard }
 export interface CompetitionIndex { generatedAt: string; competitions: CompetitionIndexRow[] }

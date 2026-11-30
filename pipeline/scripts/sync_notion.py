@@ -1111,6 +1111,16 @@ def main():
         "team_assignments": team_assignments,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Notion snapshot ready: {len(riders)} riders, {len(competitions['series'])} seasons, sha256={digest}")
+    print(
+        "Notion team links: "
+        f"available={team_assignments.get('relation_available')} "
+        f"rows={team_assignments.get('assignment_rows', 0)} "
+        f"complete={team_assignments.get('complete_rows', 0)} "
+        f"riders_with_team={team_assignments.get('riders_with_team', 0)} "
+        f"conflicts={team_assignments.get('conflicts', 0)}"
+    )
+    if not team_assignments.get("relation_available"):
+        print("::warning::Notion Team Rider Link database is not shared with the integration: riders have no team.")
 
 
 if __name__ == "__main__":

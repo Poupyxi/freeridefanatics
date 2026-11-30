@@ -39,6 +39,8 @@ export interface Rider {
   country_code?: string | null;
   instagram: string | null;
   team: string | null;
+  /** Historique Team ↔ Rider de Notion (une ligne par saison). */
+  team_history?: { team?: string | null; season?: string | null }[];
   bio: string | null;
   age: number | null;
   hometown?: string | null;

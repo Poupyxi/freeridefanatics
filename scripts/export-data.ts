@@ -10,7 +10,8 @@ import { standingsView } from "../lib/view/standings";
 import { canonicalProduct, categorySlug, equipmentImage, getCategories, prettifyCategory } from "../lib/domain/equipment";
 import { normText } from "../lib/domain/text";
 import { palmares } from "../lib/domain/palmares";
-import { teamBikes } from "../lib/domain/team-bike";
+import { currentTeam, teamBikes } from "../lib/domain/team-bike";
+import { teamLogo } from "../lib/domain/team-logo";
 import { genderOf } from "../lib/domain/ladders";
 import { STAGES, compareRound, countsAsStart, hasPoints, historyPlace, resultStage, resultStatus, roundSortKey, stageSummary, timeValue, type Stage } from "../lib/domain/results";
 import { imageSet } from "../lib/images";
@@ -64,6 +65,9 @@ const winterField = {
   women: winterRiders.filter((r) => genderOf(r.gender_category) === "women").sort((a, b) => a.display_name.localeCompare(b.display_name)),
 };
 
+
+// Diagnostic publié dans le log de déploiement : teams et vélos de team trouvés.
+const diag = { riders: 0, withTeam: 0, withHistory: 0, noEquipment: 0, noEquipmentWithTeam: 0, teamBike: 0, unmatched: new Set<string>(), noLogo: new Set<string>() };
 
 for (const r of [...riders, ...winterRiders]) {
   const discipline = disciplinesOf(r)[0] ?? "bike";
@@ -128,17 +132,29 @@ for (const r of [...riders, ...winterRiders]) {
   const comps = [...new Set(rows.map((x) => x.competition))]
     .sort((a, b) => Number(isUci(b)) - Number(isUci(a)))
     .map((name) => ({ name, count: rows.filter((x) => x.competition === name).length }));
-  const related = (discipline === "bike" ? field : winterField)[gender].filter((x) => x !== r).slice(0, 4).map((x) => ({ slug: x.slug, name: x.display_name, team: x.team, points: totalPoints(x) }));
+  const related = (discipline === "bike" ? field : winterField)[gender].filter((x) => x !== r).slice(0, 4).map((x) => ({ slug: x.slug, name: x.display_name, team: currentTeam(x), points: totalPoints(x) }));
 
-  const description = `${r.display_name}${r.team ? ` (${r.team})` : ""}: full race setup, results and ${points} points.`;
+  const team = currentTeam(r);
+  const bikes = discipline === "bike" ? teamBikes(r, season) : [];
+  if (discipline === "bike") {
+    diag.riders++;
+    if (team) diag.withTeam++;
+    if (r.team_history?.length) diag.withHistory++;
+    if (!r.equipment.length) {
+      diag.noEquipment++;
+      if (team) { diag.noEquipmentWithTeam++; if (bikes.length) diag.teamBike++; else diag.unmatched.add(team); }
+    }
+    if (team && !teamLogo(team)) diag.noLogo.add(team);
+  }
+  const description = `${r.display_name}${team ? ` (${team})` : ""}: full race setup, results and ${points} points.`;
   const view: RiderView = {
     discipline,
-    slug: r.slug, name: r.display_name, team: r.team, country: r.country, gender, category: catLabel, points,
+    slug: r.slug, name: r.display_name, team, teamLogo: teamLogo(team), country: r.country, gender, category: catLabel, points,
     hometown: r.hometown ?? null, age: r.age ?? null, born: r.date_of_birth ?? null,
     instagram: handle ? { handle: `@${handle}`, url: `https://instagram.com/${handle}` } : null,
     achievements, photo, hero, initials: initialsOf(r.display_name),
     banner: banner.map((b) => b.part), groups,
-    teamBikes: discipline === "bike" ? teamBikes(r, season) : [],
+    teamBikes: bikes,
     flat: items.map((i) => ({ category: i.view.category, label: i.view.title })),
     season,
     results: { rows, competitions: comps }, related,
@@ -149,7 +165,7 @@ for (const r of [...riders, ...winterRiders]) {
         mainEntity: {
           "@type": "Person", name: r.display_name, nationality: r.country,
           ...(handle && { sameAs: [`https://instagram.com/${handle}`] }),
-          ...(r.team && { affiliation: { "@type": "SportsTeam", name: r.team } }),
+          ...(team && { affiliation: { "@type": "SportsTeam", name: team } }),
         },
       },
     },
@@ -162,7 +178,7 @@ const index: RiderIndex = {
   riders: [...riders, ...winterRiders].map((r) => ({
     discipline: disciplinesOf(r)[0] ?? "bike",
     disciplines: disciplinesOf(r),
-    slug: r.slug, name: r.display_name, team: r.team, country: r.country, countryCode: r.country_code ?? null,
+    slug: r.slug, name: r.display_name, team: currentTeam(r), country: r.country, countryCode: r.country_code ?? null,
     gender: genderOf(r.gender_category), category: genderOf(r.gender_category) === "men" ? "Men Elite" : "Women Elite",
     points: totalPoints(r), photo: imageSet(`/img/riders/${r.slug}.webp`, 400, 400, true), initials: initialsOf(r.display_name),
   })),
@@ -184,7 +200,7 @@ write(path.join(out, "promo-pool.json"), {
       return [{ key, category: prettifyCategory(e.category), name: [brand, m].filter(Boolean).join(" "), photo: equipmentImage(e.category, e.brand, e.model_detail, r.slug, r.display_name)?.src ?? null, href: `/equipment/${categorySlug(e.category)}` }];
     });
     return {
-      slug: r.slug, name: r.display_name, team: r.team || "Independent rider", gender: genderOf(r.gender_category),
+      slug: r.slug, name: r.display_name, team: currentTeam(r) || "Independent rider", gender: genderOf(r.gender_category),
       disciplines: disciplinesOf(r), photo: imageSet(`/img/riders/${r.slug}.webp`, 400, 400, true)?.src ?? null, equipment,
     };
   }),
@@ -313,3 +329,7 @@ write(path.join(out, "sitemap-paths.json"), {
   guides: ["en", "fr", "de", "es", "it", "pt", "nl", "pl", "ja", "zh-cn"].map((l) => `/guides/${l}`),
 });
 console.log(`export-data: ${riders.length} riders, ${competitions.length} competitions -> ${out}`);
+console.log(`export-data teams: ${diag.withTeam}/${diag.riders} riders VTT avec team (historique Notion: ${diag.withHistory}), ${diag.noEquipment} sans équipement dont ${diag.noEquipmentWithTeam} avec team, vélo de team affiché: ${diag.teamBike}`);
+if (diag.unmatched.size) console.log(`export-data teams sans vélo de team: ${[...diag.unmatched].sort().join(" | ")}`);
+if (diag.noLogo.size) console.log(`export-data teams sans logo: ${[...diag.noLogo].sort().join(" | ")}`);
+if (diag.riders && !diag.withTeam) console.log("::warning::Aucun rider n'a de team : la base Notion Team Rider Link n'est peut-être pas partagée avec l'intégration.");

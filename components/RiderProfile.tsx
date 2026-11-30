@@ -23,6 +23,17 @@ const ICONS: Record<EquipGroupView["icon"], string> = {
 // Chargé à la demande : la production (sans bouton de partage) ne télécharge jamais ce code.
 const ShareDialog = dynamic(() => import("./ShareDialog"), { ssr: false });
 
+/** Nom de la team avec son logo (team_identity_html de la prod). */
+function TeamIdentity({ team, logo }: { team: string; logo?: { src: string; negative: boolean } | null }) {
+  return (
+    <span className="team-identity">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {logo && <img className={`team-identity-logo${logo.negative ? " team-identity-logo-negative" : ""}`} src={logo.src} alt="" loading="lazy" width={44} height={44} />}
+      <strong>{team}</strong>
+    </span>
+  );
+}
+
 const anchorOf = (v: string) => v.toLowerCase().trim().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "section";
 
 
@@ -87,7 +98,7 @@ export default function RiderProfile({ slug }: { slug: string | null }) {
               {r.age != null && <div className="item"><span>Age</span>{r.age}</div>}
               {r.born && <div className="item"><span>Born</span>{r.born}</div>}
               {r.instagram && <div className="item"><span>Instagram</span><a className="ig-link" href={r.instagram.url} target="_blank" rel="noopener">{r.instagram.handle}</a></div>}
-              {r.team && <div className="item"><span>Team</span>{r.team}</div>}
+              {r.team && <div className="item rider-team"><span>Team</span><TeamIdentity team={r.team} logo={r.teamLogo} /></div>}
             </div>
             {/* Palmarès par compétition, comme la prod (listes imbriquées rider-palmares-list). */}
             {r.achievements.length > 0 && (r.achievements.some((g) => g.items.length) ? (
@@ -126,7 +137,7 @@ export default function RiderProfile({ slug }: { slug: string | null }) {
             {r.teamBikes.map((b) => (
               <figure className="team-bike" key={b.image.src}>
                 <Picture image={b.image} alt={`${b.team} team bike ${b.year}`} sizes="(max-width: 800px) 100vw, 60vw" />
-                <figcaption><span className="label">Team bike · {b.year}</span><strong>{b.label}</strong><span className="team-bike-team">{b.team}</span><small>Team issue bike. {r.name}&apos;s exact setup is not on file yet.</small></figcaption>
+                <figcaption><span className="label">Team bike · {b.year}</span><strong>{b.label}</strong><span className="team-bike-team"><TeamIdentity team={b.team} logo={b.logo} /></span><small>Team issue bike. {r.name}&apos;s exact setup is not on file yet.</small></figcaption>
               </figure>
             ))}
           </div>

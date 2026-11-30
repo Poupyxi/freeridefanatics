@@ -20,6 +20,8 @@ export interface RiderView {
   slug: string;
   name: string;
   team: string | null;
+  /** Logo de la team (public/img/teams), negative = à inverser sur fond clair. */
+  teamLogo?: { src: string; negative: boolean } | null;
   country: string | null;
   gender: "men" | "women";
   category: string;
@@ -36,7 +38,7 @@ export interface RiderView {
   banner: BannerPart[];
   groups: EquipGroupView[];
   /** Vélo de la team (dossier Drive « Team bike ») quand aucun équipement n'est lié au rider, saison la plus récente d'abord. */
-  teamBikes?: { team: string; year: number; label: string; image: ImageSet }[];
+  teamBikes?: { team: string; year: number; label: string; image: ImageSet; logo: { src: string; negative: boolean } | null }[];
   flat: { category: string; label: string }[];
   season: number;
   results: { rows: ResultRow[]; competitions: { name: string; count: number }[] };

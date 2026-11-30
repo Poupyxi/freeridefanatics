@@ -4,6 +4,7 @@ import path from "node:path";
 import type { Rider } from "@/lib/data/types";
 import { imageSet, type ImageSet } from "@/lib/images";
 import { normText } from "./text";
+import { teamLogo, type TeamLogo } from "./team-logo";
 
 /**
  * Vélo de team par défaut : un rider sans équipement lié dans Notion (RiderLink) reçoit
@@ -11,7 +12,7 @@ import { normText } from "./text";
  * (copié par import_images.py dans public/img/team-bikes avec index.json).
  * Les fichiers sont nommés d'après la team, la marque du vélo et l'année.
  */
-export interface TeamBike { team: string; year: number; label: string; image: ImageSet }
+export interface TeamBike { team: string; year: number; label: string; image: ImageSet; logo: TeamLogo | null }
 interface Entry { file: string; label: string; year: number | null }
 
 const DIR = path.join(process.cwd(), "public/img/team-bikes");
@@ -38,13 +39,16 @@ const TEAM_CODES: Record<string, string> = {
   "mondraker factory racing dh": "MFR",
   "ms racing": "MSR",
   "norco x adidas race division": "NRD",
+  "norco race division": "NRD",
   "nukeproof axess racing": "NAR",
   "orbea fmd racing": "FMD",
   "santa cruz burgtec by goodman": "SBG",
   "santa cruz syndicate": "SCS",
   "scott downhill factory": "SDH",
+  "scott dh factory racing": "SDH",
   "specialized gravity": "SGR",
   "trek unbroken dh": "TFD",
+  "trek factory racing dh": "TFD",
   "unno factory racing dh": "UFR",
   "yeti fox factory race team": "YET",
 };
@@ -89,19 +93,31 @@ export function teamBikeFor(team: string, year: number): TeamBike | null {
   }
   if (!hit) return null;
   const image = imageSet(`/img/team-bikes/${hit.file}`, 1200, 800, true);
-  return image ? { team, year, label: parse(hit.label).bike, image } : null;
+  return image ? { team, year, label: parse(hit.label).bike, image, logo: teamLogo(team) } : null;
 }
 
 /**
  * Vélos de team d'un rider sans équipement lié, de la saison la plus récente à la plus ancienne.
  * Saisons : historique Team ↔ Rider de Notion, sinon la team actuelle sur la saison en cours.
  */
-export function teamBikes(rider: Rider & { team_history?: { team?: string | null; season?: string | null }[] }, season: number): TeamBike[] {
+type WithHistory = Rider;
+
+/** Team actuelle : celle de Notion pour la saison en cours, sinon la plus récente de l'historique Team ↔ Rider. */
+export function currentTeam(rider: WithHistory): string | null {
+  if (rider.team) return rider.team;
+  const latest = (rider.team_history ?? [])
+    .filter((h) => h.team)
+    .sort((a, b) => (yearOf(b.season) ?? 0) - (yearOf(a.season) ?? 0))[0];
+  return latest?.team ?? null;
+}
+
+export function teamBikes(rider: WithHistory, season: number): TeamBike[] {
   if (rider.equipment.length) return [];
+  const team = currentTeam(rider);
   const rows = (rider.team_history ?? [])
     .map((h) => ({ team: h.team ?? "", year: yearOf(h.season) }))
     .filter((h): h is { team: string; year: number } => !!h.team && !!h.year);
-  if (!rows.length && rider.team) rows.push({ team: rider.team, year: season });
+  if (!rows.length && team) rows.push({ team, year: season });
   const seen = new Set<string>();
   return rows
     .sort((a, b) => b.year - a.year)

@@ -227,6 +227,18 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq lftp apache2-utils
 
+      - name: Point the protected .htaccess to the password file
+        # postbuild.mjs writes AuthUserFile __PREPROD_AUTH_FILE__: left as is, Apache answers 500
+        # to every authenticated request. Done before the delta so the real file is uploaded.
+        if: steps.change.outputs.changed == 'true'
+        env:
+          PREPROD_AUTH_FILE: ${{ secrets.OVH_AUTH_FILE }}
+        run: |
+          set -euo pipefail
+          test -n "$PREPROD_AUTH_FILE"
+          sed -i "s|__PREPROD_AUTH_FILE__|$PREPROD_AUTH_FILE|g" out/.htaccess
+          ! grep -q '__PREPROD_AUTH_FILE__' out/.htaccess
+
       - name: Prepare content-addressed upload delta
         if: steps.change.outputs.changed == 'true'
         run: |

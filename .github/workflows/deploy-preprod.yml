@@ -195,7 +195,6 @@ jobs:
         run: |
           set -euo pipefail
           npm run data:sync
-          npm run images
           npm test
           npm run build
           grep -q 'Disallow: /' out/robots.txt

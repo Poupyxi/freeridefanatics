@@ -83,6 +83,10 @@ AVATAR_SIZE = 400
 ACTION_MAX = 900
 EQUIP_MAX = 600
 JPEG_QUALITY = 82
+# The site is served in WebP: imported photos are written as WebP directly, so no
+# separate conversion step is needed after the import.
+WEBP_QUALITY = 84
+SMALL_WIDTH = 480
 
 IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".avif")
 
@@ -346,9 +350,9 @@ def validate_library_image(path):
 def save_square(src, dest, size):
     img = load_image(src)
     ImageOps.fit(img, (size, size), Image.LANCZOS, centering=(0.5, 0.4)).save(
-        dest, "JPEG", quality=JPEG_QUALITY, optimize=True, progressive=True)
+        dest, "WEBP", quality=WEBP_QUALITY, method=4)
 
-def save_fitted(src, dest, max_side):
+def save_fitted(src, dest, max_side, small=False):
     ext = os.path.splitext(dest)[1].lower()
     # Preserve alpha for PNG cut-outs; the generic loader intentionally
     # flattens transparent images for JPEG portraits and legacy equipment.
@@ -361,12 +365,16 @@ def save_fitted(src, dest, max_side):
             img = img.convert("RGBA")
         img.save(dest, "PNG", optimize=True)
     else:
-        img.save(dest, "JPEG", quality=JPEG_QUALITY, optimize=True, progressive=True)
+        img.save(dest, "WEBP", quality=WEBP_QUALITY, method=4)
+        if small and img.width > SMALL_WIDTH:
+            # Phone-sized variant picked up by the site's srcset (<name>-480.webp).
+            resized = img.resize((SMALL_WIDTH, round(img.height * SMALL_WIDTH / img.width)), Image.LANCZOS)
+            resized.save(os.path.splitext(dest)[0] + f"-{SMALL_WIDTH}.webp", "WEBP", quality=WEBP_QUALITY, method=4)
 
 def equipment_output_path(slug, source_path, rider_slug="", category=""):
     """Use PNG for all winter skis/snowboards and preserve PNG cut-outs."""
     winter_png = str(category or "").strip().casefold() in {"skis", "snowboard"}
-    ext = ".png" if winter_png or os.path.splitext(source_path)[1].lower() == ".png" else ".jpg"
+    ext = ".png" if winter_png or os.path.splitext(source_path)[1].lower() == ".png" else ".webp"
     suffix = f"--{rider_slug}" if rider_slug else ""
     return os.path.join(OUT_EQUIP, f"{slug}{suffix}{ext}")
 
@@ -417,14 +425,14 @@ def import_riders(riders, src_dir, out_dir, kind, square, force, dry, prune=Fals
             unmatched.append(f)
             continue
         matched_slugs.add(rider["slug"])
-        dest = os.path.join(out_dir, f"{rider['slug']}.jpg")
+        dest = os.path.join(out_dir, f"{rider['slug']}.webp")
         if os.path.exists(dest) and not force:
             continue
         if dry:
             done.append(rider["slug"])
             continue
         if force:
-            # A Drive refresh always writes the canonical JPEG. Remove older
+            # A Drive refresh always writes the canonical WebP. Remove older
             # derived formats first: otherwise build.py can keep selecting a
             # stale WebP/PNG ahead of the freshly imported PictureFaceRiders
             # or PPInstaRiders image.
@@ -437,7 +445,7 @@ def import_riders(riders, src_dir, out_dir, kind, square, force, dry, prune=Fals
             if square:
                 save_square(src, dest, AVATAR_SIZE)
             else:
-                save_fitted(src, dest, ACTION_MAX)
+                save_fitted(src, dest, ACTION_MAX, small=True)
             done.append(rider["slug"])
         except Exception as e:
             print(f"  ! {f}: {e}")

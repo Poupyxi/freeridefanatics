@@ -118,7 +118,6 @@ jobs:
             --public-image-path assets/img/competitions --public-image-path assets/img/teams \
             --output ../data/deployment-health.json)
           npm run data:sync
-          npm run images
           npm test
           npm run build
           for f in index.html riders.html standings.html sitemap.xml contact-submit.php notion-data-version.txt drive-images-version.txt deployment-health.json; do test -s "out/$f"; done

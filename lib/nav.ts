@@ -1,25 +1,22 @@
 import "server-only";
-import fs from "node:fs";
-import path from "node:path";
-import { IS_PREPROD } from "@/lib/site";
+import { getCompetitions } from "@/lib/domain/competitions";
 
-export interface NavGroup { title: string; href: string; items: { href: string; name: string; sub: string }[] }
+export interface NavItem { href: string; name: string; sub: string; winter: boolean }
+export interface NavGroup { title: string; href: string; items: NavItem[] }
 
-/** Menu Competitions : organisations publiées de data/competitions.json (brouillons seulement en préprod). */
+/** Été (vélo) / hiver (ski, snowboard) : même règle que competition_is_winter dans build.py. */
+const isWinter = (c: { sport: string; discipline: string; name: string }) =>
+  `${c.sport} ${c.discipline} ${c.name}`.toLowerCase().replace(/-/g, " ").split(/\s+/).some((w) => w === "ski" || w === "snowboard");
+
+/** Menu Competitions : compétitions Notion regroupées par saison, la plus récente d'abord (filtrées été/hiver dans le header). */
 export function competitionMenu(): NavGroup[] {
-  const file = path.join(process.cwd(), "data/competitions.json");
-  const orgs = JSON.parse(fs.readFileSync(file, "utf8")).organizations ?? [];
-  const ok = (s?: string) => IS_PREPROD || s === "published";
-  return orgs
-    .filter((o: { status?: string }) => ok(o.status))
-    .map((o: { id: string; name: string; competitions: { id: string; name: string; status?: string; discipline?: string; season?: number; existing_path?: string }[] }) => ({
-      title: o.name,
-      href: `/competitions/${o.id}`,
-      items: o.competitions.filter((c) => ok(c.status)).map((c) => ({
-        href: c.existing_path ? c.existing_path.replace(/\.html$/, "") : `/competitions/${o.id}/${c.id}`,
-        name: c.name,
-        sub: `${c.discipline ?? ""} · ${c.season ?? ""}`,
-      })),
-    }))
-    .filter((g: NavGroup) => g.items.length);
+  const bySeason = new Map<number, NavItem[]>();
+  for (const c of getCompetitions()) {
+    const items = bySeason.get(c.season) ?? [];
+    items.push({ href: `/competitions/${c.id}`, name: c.shortName, sub: c.discipline, winter: isWinter(c) });
+    bySeason.set(c.season, items);
+  }
+  return [...bySeason.entries()]
+    .sort((a, b) => b[0] - a[0])
+    .map(([season, items]) => ({ title: String(season), href: "/competitions", items: items.sort((a, b) => a.name.localeCompare(b.name)) }));
 }

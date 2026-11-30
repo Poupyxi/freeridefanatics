@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { NavGroup } from "@/lib/nav";
-import SeasonSwitch from "./SeasonSwitch";
+import SeasonSwitch, { useSeason } from "./SeasonSwitch";
 
 /** En-tête d'origine : logo, menus déroulants, masquage au scroll, menu mobile. */
 export default function SiteHeader({ groups }: { groups: NavGroup[]; riderCount?: number }) {
@@ -31,6 +31,11 @@ export default function SiteHeader({ groups }: { groups: NavGroup[]; riderCount?
   }, []);
 
   const close = () => setOpen(false);
+  // Le menu Competitions suit la bascule été/hiver (vélo en été, ski et snowboard en hiver).
+  const season = useSeason();
+  const menu = groups
+    .map((g) => ({ ...g, items: g.items.filter((i) => i.winter === (season === "winter")) }))
+    .filter((g) => g.items.length);
   // La bascule été/hiver pilote l'accueil et la liste des compétitions.
   const isHub = pathname.replace(/(\.html|\/)$/, "") === "/competitions";
   const active = (p: string) => (pathname === p || pathname.startsWith(p + "/") ? "active" : undefined);
@@ -50,10 +55,10 @@ export default function SiteHeader({ groups }: { groups: NavGroup[]; riderCount?
         <nav className={`links${open ? " open" : ""}`} id="primary-navigation" aria-label="Primary navigation">
           <div className="nav-item has-dropdown competition-nav">
             <Link href="/competitions" className={active("/competitions")} onClick={close}>Competitions <span className="caret">&#9662;</span></Link>
-            {groups.length > 0 && (
+            {menu.length > 0 && (
               <div className="dropdown">
                 <div className="dropdown-inner">
-                  {groups.map((g) => (
+                  {menu.map((g) => (
                     <div className="competition-menu-group" key={g.title}>
                       <Link href={g.href} className="competition-menu-title" onClick={close}>{g.title}</Link>
                       {g.items.map((i) => <Link key={i.href} href={i.href} onClick={close}><strong>{i.name}</strong><small>{i.sub}</small></Link>)}

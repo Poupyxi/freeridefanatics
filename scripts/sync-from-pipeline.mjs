@@ -7,7 +7,8 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
 const pipe = path.join(root, "pipeline");
-const FOLDERS = ["riders", "riders-action", "equipment", "brands", "competitions", "teams", "drive-library"];
+// drive-library (bibliothèque brute du Drive) n'est pas lue par le site : on ne la copie pas.
+const FOLDERS = ["riders", "riders-action", "equipment", "brands", "competitions", "teams"];
 
 function copyDir(from, to) {
   if (!fs.existsSync(from)) return 0;

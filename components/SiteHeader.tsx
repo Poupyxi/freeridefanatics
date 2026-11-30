@@ -6,7 +6,7 @@ import type { NavGroup } from "@/lib/nav";
 import SeasonSwitch from "./SeasonSwitch";
 
 /** En-tête d'origine : logo, menus déroulants, masquage au scroll, menu mobile. */
-export default function SiteHeader({ groups, riderCount }: { groups: NavGroup[]; riderCount: number }) {
+export default function SiteHeader({ groups }: { groups: NavGroup[]; riderCount?: number }) {
   const [open, setOpen] = useState(false);
   const header = useRef<HTMLElement>(null);
   const pathname = usePathname();
@@ -70,10 +70,8 @@ export default function SiteHeader({ groups, riderCount }: { groups: NavGroup[];
             </div></div>
           </div>
           <Link href="/equipment" className={active("/equipment")} onClick={close}>Equipment</Link>
-          <Link href="/#faq" onClick={close}>FAQ</Link>
         </nav>
         <div className="nav-icons">
-          <span className="icon-btn">{riderCount} Riders</span>
           <button className="nav-toggle" type="button" aria-label={open ? "Close navigation menu" : "Open navigation menu"} aria-expanded={open} aria-controls="primary-navigation" onClick={() => setOpen((o) => !o)}>
             <span /><span /><span />
           </button>

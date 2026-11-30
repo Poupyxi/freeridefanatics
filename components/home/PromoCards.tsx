@@ -96,7 +96,10 @@ export default function PromoCards({ initial }: { initial: PromoCard[] }) {
                 {c.image ? <Picture image={c.image} alt="" sizes="72px" /> : <span className={c.role === "equipment" ? "promo-equipment-icon" : "promo-initials"} aria-hidden="true">{c.initials}</span>}
               </div>
               <div className="promo-card-copy"><span className="direct-ad-disclosure">{c.label}</span><strong>{c.title}</strong><p>{c.note}</p></div>
-              <Link className="promo-card-link" href={c.href}>{c.link} <span aria-hidden="true">→</span></Link>
+              {/* Fiches rider servies par rider.php : pas de préchargement Next (lien classique). */}
+              {c.role === "equipment"
+                ? <Link className="promo-card-link" href={c.href}>{c.link} <span aria-hidden="true">→</span></Link>
+                : <a className="promo-card-link" href={c.href}>{c.link} <span aria-hidden="true">→</span></a>}
             </article>
           ))}
         </div>

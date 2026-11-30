@@ -4,8 +4,8 @@
   --mono: var(--font-space-mono), 'Space Mono', monospace;
   --body: var(--font-inter), Inter, system-ui, sans-serif;
   --gutter: clamp(16px, 4vw, 32px);
-  /* Pleine largeur sur ordinateur : seules les marges latérales (--gutter) restent. */
-  --maxw: none;
+  /* Contenu centré, limité à 1440 px sur grand écran (fond et illustration restent pleine largeur). */
+  --maxw: 1440px;
 }
 .wrap { max-width: var(--maxw); }
 .container { width: 100%; max-width: var(--maxw); margin-inline: auto; padding-inline: var(--gutter); }

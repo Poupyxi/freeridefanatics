@@ -28,7 +28,7 @@ jobs:
   preprod:
     name: Sync, build and publish preproduction
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90 # le tout premier passage télécharge toute la bibliothèque Drive
     environment: preproduction
     env:
       RF_BUILD_ENV: preprod
@@ -125,11 +125,11 @@ jobs:
           tar -xf "$RUNNER_TEMP/snapshot/validated-preproduction-snapshot.tar" --exclude='pipeline/data/notion' -C "$GITHUB_WORKSPACE"
           echo "restored=true" >> "$GITHUB_OUTPUT"
 
-      - name: Keep the Drive library between runs
+      - name: Restore the Drive library from the previous run
         # Only new or modified images are downloaded: the previous library is restored from the cache,
         # so a Drive change costs a handful of API calls instead of ~800 downloads.
         if: steps.change.outputs.changed == 'true' && steps.restore.outputs.restored != 'true'
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ runner.temp }}/freeride-images
           key: drive-library-${{ github.run_id }}
@@ -152,6 +152,14 @@ jobs:
           python3 scripts/sync_drive_logos.py --source-directory "$RF_IMAGE_LIBRARY"
           RF_DATA_SOURCE=notion RF_DATA_PATH=data/notion/riders.json RF_COMPETITIONS_PATH=data/notion/competitions.json \
             python3 import_images.py --force --no-build
+
+      - name: Save the Drive library now
+        # Saved right away (not in a post step) so a later failure never throws the downloads away.
+        if: steps.change.outputs.changed == 'true' && steps.restore.outputs.restored != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/freeride-images
+          key: drive-library-${{ github.run_id }}
 
       - name: Version and health receipts
         if: steps.change.outputs.changed == 'true'
@@ -179,12 +187,32 @@ jobs:
             pipeline/data/notion pipeline/data/drive pipeline/data/drive-logo-manifest.json \
             pipeline/assets/img validated-source-sha.txt
 
-      - name: Build the protected preview
+      - name: Restore converted WebP images
+        if: steps.change.outputs.changed == 'true'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .cache/webp
+          key: webp-${{ github.run_id }}
+          restore-keys: webp-
+
+      - name: Convert images to WebP
         if: steps.change.outputs.changed == 'true'
         run: |
           set -euo pipefail
           npm run data:sync
           npm run images
+
+      - name: Save converted WebP images
+        if: steps.change.outputs.changed == 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .cache/webp
+          key: webp-${{ github.run_id }}
+
+      - name: Build the protected preview
+        if: steps.change.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
           npm test
           npm run build
           grep -q 'Disallow: /' out/robots.txt

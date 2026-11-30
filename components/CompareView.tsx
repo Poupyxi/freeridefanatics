@@ -1,7 +1,7 @@
 "use client";
 import { clearCompare, removeCompare, useCompare, type CompareItem } from "@/lib/compare-store";
 
-/** Comparateur (renderPage du site.js de la prod) : une carte par produit, avec riders, podiums et variantes. */
+/** Comparateur (renderPage du site.js de la prod) : une carte par produit, avec riders, podiums et victoires. */
 export default function CompareView() {
   const chosen = useCompare();
 
@@ -46,9 +46,6 @@ function Card({ p }: { p: CompareItem }) {
       <Fact label="Tracked riders" value={String(p.riderCount || 0)} />
       <Fact label="Podiums" value={String(p.podiums ?? 0)} />
       <Fact label="Wins" value={String(p.wins ?? 0)} />
-      <Fact label="Competition points" value={String(p.points || 0)} />
-      {p.variants && p.variants.length > 0 && <Fact label="Versions used" value={p.variants.join(", ")} />}
-      <Fact label="Teams" value={(p.teams || []).join(", ") || "—"} />
       <div className="compare-riders">
         <span>Riders</span>
         <div>{riders.length ? riders.map((r) => <a key={r.url} href={r.url}>{r.name || "Rider"}</a>) : <em>No rider linked</em>}</div>

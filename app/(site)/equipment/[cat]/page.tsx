@@ -42,7 +42,7 @@ export default async function CategoryPage({ params }: PageProps<"/equipment/[ca
             <div className={styles.thumb}>{p.image ? <ZoomImage image={p.image} alt={`${p.brand} ${p.model}`} sizes="72px" /> : <span className={styles.nophoto} aria-hidden="true">No photo</span>}</div>
             <div className={styles.meta}>
               <strong>{p.brand} {p.model}</strong>
-              <small>{p.riders.length} riders · {p.points} competition points</small>
+              <small>{p.riders.length} riders</small>
               <div className={styles.riders}>{p.riders.slice(0, 5).map((r) => <a key={r.slug} href={`/riders/${r.slug}`}>{r.display_name}</a>)}{p.riders.length > 5 && <span>+{p.riders.length - 5}</span>}</div>
             </div>
             <div className={styles.actions}>

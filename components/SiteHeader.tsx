@@ -35,7 +35,9 @@ export default function SiteHeader({ years }: { years: NavYear[]; riderCount?: n
   const season = useSeason();
   const menu = years.map((y) => ({ year: y.year, count: season === "winter" ? y.winter : y.summer })).filter((y) => y.count > 0);
   // La bascule été/hiver pilote l'accueil et la liste des compétitions.
-  const isHub = pathname.replace(/(\.html|\/)$/, "") === "/competitions";
+  const clean = pathname.replace(/(\.html|\/)$/, "");
+  // Pages qui suivent la bascule été/hiver : liste des compétitions et liste des riders.
+  const isHub = clean === "/competitions" || clean === "/riders";
   const active = (p: string) => (pathname === p || pathname.startsWith(p + "/") ? "active" : undefined);
 
   return (

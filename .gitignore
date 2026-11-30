@@ -52,3 +52,8 @@ __pycache__/
 
 # cache des variantes WebP (scripts/optimize-images.mjs)
 /.cache/
+
+# Photos riders : produites au déploiement depuis le Drive (pipeline/import_images.py), jamais versionnées.
+/public/img/riders/
+/public/img/riders-action/
+/public/img/riders-drive/

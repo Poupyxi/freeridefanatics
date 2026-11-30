@@ -58,8 +58,8 @@ for (const r of riders) {
   const gender = genderOf(r.gender_category);
   const points = totalPoints(r);
   const season = Math.max(...history(r).map((h) => h.year), r.season ?? new Date().getFullYear());
-  const hero = imageSet(`/img/riders-action/${r.slug}.jpg`, 900, 900, true);
-  const photo = imageSet(`/img/riders/${r.slug}.jpg`, 400, 400, true);
+  const hero = imageSet(`/img/riders-action/${r.slug}.webp`, 900, 900, true);
+  const photo = imageSet(`/img/riders/${r.slug}.webp`, 400, 400, true);
   const handle = (r.instagram ?? "").replace(/^@/, "");
   const bullets = (r.bio ?? "").split(" - ").map((p) => p.trim().replace(/^-+\s*|\s*-+$/g, "")).filter(Boolean);
 
@@ -146,7 +146,7 @@ const index: RiderIndex = {
     discipline: "bike" as const,
     slug: r.slug, name: r.display_name, team: r.team, country: r.country, countryCode: r.country_code ?? null,
     gender: genderOf(r.gender_category), category: genderOf(r.gender_category) === "men" ? "Men Elite" : "Women Elite",
-    points: totalPoints(r), photo: imageSet(`/img/riders/${r.slug}.jpg`, 400, 400, true), initials: initialsOf(r.display_name),
+    points: totalPoints(r), photo: imageSet(`/img/riders/${r.slug}.webp`, 400, 400, true), initials: initialsOf(r.display_name),
   })),
 };
 write(path.join(ridersDir, "index.json"), index);

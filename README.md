@@ -8,7 +8,7 @@ npm run dev          # développement
 npm run build        # next build + data:export + postbuild -> out/ (54 pages ; aucune page par rider)
 npm run data:export  # un JSON par rider -> out/data/riders/ (lu par les pages à l'exécution)
 npm test             # parité classements/équipements, consentement pub, chargeur Notion
-npm run images       # variantes WebP (-480) dans public/img (sharp)
+npm run images       # facultatif : variantes WebP pour des JPG/PNG ajoutés à la main (le déploiement ne le lance plus, l'import écrit déjà du WebP)
 npm run data:sync    # pipeline/ -> data/notion + public/img (après sync Notion/Drive)
 ```
 

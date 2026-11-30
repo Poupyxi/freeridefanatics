@@ -44,3 +44,21 @@
 /* Pleine largeur : plus de colonnes de riders sur les grands écrans, pour garder des cartes de taille raisonnable. */
 @media (min-width: 1600px) { .grid-riders { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (min-width: 2000px) { .grid-riders { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+/* Accueil plus épuré : la colline se fond à gauche au lieu de s'arrêter net. */
+@media (min-width: 561px) {
+  .seasonal-home .season-ground {
+    right: -2%;
+    width: 75%;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 30%);
+    mask-image: linear-gradient(to right, transparent, #000 30%);
+  }
+}
+@media (max-width: 560px) {
+  .seasonal-home .season-ground { left: -2%; right: -2%; width: auto; }
+}
+/* Téléphone : logo, bascule été/hiver et menu tiennent sur une seule ligne. */
+@media (max-width: 430px) {
+  .seasonal-home .nav-row { flex-wrap: nowrap; }
+  .seasonal-home .nav-icons { width: auto; margin-left: auto; }
+}

@@ -36,7 +36,6 @@ export default function SiteHeader({ groups }: { groups: NavGroup[]; riderCount?
   return (
     <header ref={header}>
       <div className="wrap nav-row">
-        {pathname === "/" && <SeasonSwitch />}
         <Link className="logo" href="/" onClick={close}>
           <span className="season-logo-pair">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -72,6 +71,7 @@ export default function SiteHeader({ groups }: { groups: NavGroup[]; riderCount?
           <Link href="/equipment" className={active("/equipment")} onClick={close}>Equipment</Link>
         </nav>
         <div className="nav-icons">
+          {pathname === "/" && <SeasonSwitch />}
           <button className="nav-toggle" type="button" aria-label={open ? "Close navigation menu" : "Open navigation menu"} aria-expanded={open} aria-controls="primary-navigation" onClick={() => setOpen((o) => !o)}>
             <span /><span /><span />
           </button>

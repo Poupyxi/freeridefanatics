@@ -27,7 +27,6 @@ export default function Hero({ riderCount, slugs }: { riderCount: number; slugs:
             <Link href="/riders" className="btn btn-solid">Explore riders</Link>
             <RandomRider slugs={slugs} className="btn" />
             <Link href="/compare" className="home-text-link">Compare equipment <span aria-hidden="true">→</span></Link>
-            <Link href="/#faq" className="home-text-link">Read the FAQ <span aria-hidden="true">↓</span></Link>
           </div>
           <div className="ticker-wrap">
             <div className="ticker-track">

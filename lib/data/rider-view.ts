@@ -35,6 +35,8 @@ export interface RiderView {
   initials: string;
   banner: BannerPart[];
   groups: EquipGroupView[];
+  /** Vélo de la team (dossier Drive « Team bike ») quand aucun équipement n'est lié au rider, saison la plus récente d'abord. */
+  teamBikes?: { team: string; year: number; label: string; image: ImageSet }[];
   flat: { category: string; label: string }[];
   season: number;
   results: { rows: ResultRow[]; competitions: { name: string; count: number }[] };

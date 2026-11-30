@@ -77,6 +77,8 @@ OUT_PP = os.path.join(ROOT, "assets", "img", "riders")
 OUT_ACTION = os.path.join(ROOT, "assets", "img", "riders-action")
 OUT_EQUIP = os.path.join(ROOT, "assets", "img", "equipment")
 OUT_REVEAL = os.path.join(OUT_EQUIP, "reveal")
+OUT_TEAM_BIKES = os.path.join(ROOT, "assets", "img", "team-bikes")
+TEAM_BIKE_FOLDERS = {"team bike", "team bikes", "teambike", "teambikes"}
 
 # Output sizes (px). Avatars are square-cropped; the others keep their ratio.
 AVATAR_SIZE = 400
@@ -591,7 +593,7 @@ def index_library_equipment(riders=()):
         category = FOLDER_TO_CATEGORY.get(folder)
         files = listdir_images(path)
         if category is None:
-            if files:
+            if files and norm_text(folder) not in TEAM_BIKE_FOLDERS:
                 skipped_folders.append((folder, len(files)))
             continue
         for f in files:
@@ -936,6 +938,60 @@ def build_frame_reveals(force, dry):
 
 # ---------------------------------------------------------------- main
 
+def team_bike_folders():
+    """Drive « Equipment/(Summer/)Team bike » folders (name compared without case)."""
+    roots = [SRC_EQUIP, os.path.join(SRC_EQUIP, "Summer")]
+    found = []
+    for root in roots:
+        if not os.path.isdir(root):
+            continue
+        for name in sorted(os.listdir(root)):
+            path = os.path.join(root, name)
+            if os.path.isdir(path) and norm_text(name) in TEAM_BIKE_FOLDERS:
+                found.append(path)
+    return found
+
+
+def import_team_bikes(force, dry):
+    """Copy the team bikes of the Drive library for riders without linked equipment.
+
+    Files are named after the team, the bike brand and the season year (for
+    example ``Team;Brand;2026``). The site matches them to each rider's team
+    history at export time, using ``team-bikes/index.json``.
+    """
+    files = [(folder, name) for folder in team_bike_folders() for name in listdir_images(folder)]
+    if not files:
+        print("team bikes: no 'Team bike' folder in the library")
+        return []
+    os.makedirs(OUT_TEAM_BIKES, exist_ok=True)
+    index = []
+    for folder, name in files:
+        source = os.path.join(folder, name)
+        try:
+            validate_library_image(source)
+        except (OSError, ValueError):
+            continue
+        stem = os.path.splitext(name)[0]
+        slug = re.sub(r"[^a-z0-9]+", "-", norm_text(stem)).strip("-") or "team-bike"
+        ext = ".png" if os.path.splitext(name)[1].lower() == ".png" else ".webp"
+        dest = os.path.join(OUT_TEAM_BIKES, slug + ext)
+        years = re.findall(r"(?<![0-9])(?:19|20)[0-9]{2}(?![0-9])", stem)
+        index.append({"file": slug + ext, "label": stem, "year": int(years[-1]) if years else None})
+        if dry or (os.path.exists(dest) and not force):
+            continue
+        try:
+            save_fitted(source, dest, EQUIP_MAX * 2, small=True)
+        except Exception as error:
+            print(f"  ! {name}: {error}")
+    if not dry:
+        with open(os.path.join(OUT_TEAM_BIKES, "index.json"), "w", encoding="utf-8") as handle:
+            json.dump(sorted(index, key=lambda row: row["file"]), handle, ensure_ascii=False, indent=1)
+    print(f"team bikes: {len(index)} files")
+    for row in index:
+        print(f"  {row['label']}  ->  {row['file']}")
+    return index
+
+
 def main():
     args = sys.argv[1:]
     force = "--force" in args
@@ -956,6 +1012,8 @@ def main():
     )
     print()
     _, missing = import_equipment(riders, force, dry)
+    print()
+    import_team_bikes(force, dry)
     print()
     build_frame_reveals(force, dry)
 

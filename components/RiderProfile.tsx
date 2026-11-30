@@ -68,6 +68,7 @@ export default function RiderProfile({ slug }: { slug: string | null }) {
     { label: "Rider", id: "rider-profile" },
     ...(["frame", "fork", "shock"] as const).filter(bannerSlot).map((s) => ({ label: s === "shock" ? "Rear shock" : s === "frame" ? "Frame" : "Fork", id: `equipment-${s}` })),
     ...r.groups.map((g) => ({ label: g.name, id: `equipment-${anchorOf(g.name)}` })),
+    ...(!r.groups.length && !r.banner.length && r.teamBikes?.length ? [{ label: "Team bike", id: "equipment-team-bike" }] : []),
     ...(r.results.rows.length ? [{ label: "Results", id: "results" }] : []),
   ];
 
@@ -119,7 +120,17 @@ export default function RiderProfile({ slug }: { slug: string | null }) {
 
         {r.banner.length > 0 && <BikeBuild parts={r.banner} />}
 
-        {r.groups.length === 0 && r.banner.length === 0 && <p style={{ color: "var(--muted)", fontSize: 14 }}>No public equipment spec on file yet for this rider.</p>}
+        {/* Aucun équipement lié dans Notion : vélo de la team, saison par saison (dossier Drive « Team bike »). */}
+        {r.groups.length === 0 && r.banner.length === 0 && (r.teamBikes?.length ? (
+          <div className="team-bikes" id="equipment-team-bike">
+            {r.teamBikes.map((b) => (
+              <figure className="team-bike" key={b.image.src}>
+                <Picture image={b.image} alt={`${b.team} team bike ${b.year}`} sizes="(max-width: 800px) 100vw, 60vw" />
+                <figcaption><span className="label">Team bike · {b.year}</span><strong>{b.team}</strong><small>Team issue bike. {r.name}&apos;s exact setup is not on file yet.</small></figcaption>
+              </figure>
+            ))}
+          </div>
+        ) : <p style={{ color: "var(--muted)", fontSize: 14 }}>No public equipment spec on file yet for this rider.</p>)}
         {r.groups.map((g, gi) => (
           <div className="equip-group" key={g.name} id={`equipment-${anchorOf(g.name)}`}>
             <div className="equip-group-head">

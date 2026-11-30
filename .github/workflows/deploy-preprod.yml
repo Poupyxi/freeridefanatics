@@ -347,7 +347,7 @@ jobs:
         with:
           name: preprod-screenshots
           path: ${{ runner.temp }}/preprod-shots
-          retention-days: 3
+          retention-days: 1
 
       - name: Publish the validated snapshot for promotion
         if: steps.change.outputs.changed == 'true'

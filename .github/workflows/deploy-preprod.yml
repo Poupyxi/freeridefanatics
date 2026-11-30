@@ -328,6 +328,27 @@ jobs:
           if curl --silent --head "${auth[@]}" "$base/" | grep -qi '^x-robots-tag: noindex, nofollow, noarchive'; then echo "ok    x-robots-tag noindex"; else echo "::error::en-tête x-robots-tag absent"; fail=1; fi
           exit "$fail"
 
+      - name: Visual review screenshots
+        # Revue visuelle après un push sur preprod : captures desktop et mobile des pages clés, images
+        # cassées et erreurs console. Ne bloque jamais le déploiement.
+        if: steps.change.outputs.changed == 'true' && github.event_name == 'push'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
+          RF_SHOTS_RIDERS="$(python3 -c 'import json; r=json.load(open("out/data/riders/index.json"))["riders"]; print(",".join(x["slug"] for x in r[:2]))')" \
+            node scripts/preprod-screenshots.mjs "$RUNNER_TEMP/preprod-shots"
+
+      - name: Keep the screenshots
+        if: steps.change.outputs.changed == 'true' && github.event_name == 'push'
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: preprod-screenshots
+          path: ${{ runner.temp }}/preprod-shots
+          retention-days: 1
+
       - name: Publish the validated snapshot for promotion
         if: steps.change.outputs.changed == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

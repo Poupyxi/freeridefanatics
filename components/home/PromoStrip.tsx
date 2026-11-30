@@ -34,7 +34,7 @@ export default function PromoStrip() {
   const common = commonEquipment(w.rider, m.rider);
   const card = (role: string, x: NonNullable<typeof w>) => (
     <article className="promo-card" key={role}>
-      <div className="promo-card-media"><Picture image={imageSet(`/img/riders/${x.rider.slug}.webp`, 400, 400)} alt="" /></div>
+      <div className="promo-card-media">{x.rider.photo ? <Picture image={x.rider.photo} alt="" /> : <span className="initials" aria-hidden="true">{x.rider.display_name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2)}</span>}</div>
       <div className="promo-card-copy"><span className="direct-ad-disclosure">Top 1 {role} · Last race</span><strong>{x.rider.display_name}</strong><p>{x.event}</p></div>
       <a className="promo-card-link" href={`/riders/${x.rider.slug}`}>View winner <span aria-hidden="true">→</span></a>
     </article>

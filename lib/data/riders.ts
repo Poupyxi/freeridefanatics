@@ -42,7 +42,7 @@ export function getAllRiders(): Rider[] {
       gender_category: r.gender_category ?? "Men Elite",
       equipment: r.equipment ?? [],
       competition_history: r.competition_history ?? [],
-      photo: imageSet(`/img/riders/${slug}.webp`, 400, 400),
+      photo: imageSet(`/img/riders/${slug}.webp`, 400, 400, true) ?? undefined,
     };
   });
   return cache;

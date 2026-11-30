@@ -8,11 +8,15 @@ export default function Overview({ c }: { c: CompetitionView }) {
   return (
     <>
       <section className="competition-detail-hero">
-        <div className="wrap">
-          <div className="label">{c.sport} · {c.discipline} · {c.season}</div>
-          <h1>{c.name}</h1>
-          <p>One season hub for the riders, championship standings and equipment records currently connected in the RidersFanatics database.</p>
-          <div className="hero-ctas"><L className="btn btn-solid" href={`/competitions/${c.id}/standings`}>View standings</L><a className="btn" href="/riders">Explore riders</a></div>
+        <div className={c.logo ? "wrap competition-hero-with-logo" : "wrap"}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {c.logo && <div className="competition-season-logo"><img src={c.logo.src} alt={c.logo.name} /></div>}
+          <div>
+            <div className="label">{c.sport} · {c.discipline} · {c.season}</div>
+            <h1>{c.name}</h1>
+            <p>One season hub for the riders, championship standings and equipment records currently connected in the RidersFanatics database.</p>
+            <div className="hero-ctas"><L className="btn btn-solid" href={`/competitions/${c.id}/standings`}>View standings</L><a className="btn" href="/riders">Explore riders</a></div>
+          </div>
         </div>
       </section>
       {c.id === "uci-mtb-world-cup-dh-2026" && <EventsBanner c={c} />}

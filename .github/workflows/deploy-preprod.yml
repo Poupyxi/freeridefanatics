@@ -204,6 +204,7 @@ jobs:
         if: steps.change.outputs.changed == 'true'
         run: |
           set -euo pipefail
+          (cd pipeline && python3 scripts/export_competition_logos.py)
           npm run data:sync
           npm run images
 

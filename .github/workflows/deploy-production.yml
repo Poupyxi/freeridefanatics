@@ -117,6 +117,7 @@ jobs:
             --public-image-path assets/img/equipment --public-image-path assets/img/brands \
             --public-image-path assets/img/competitions --public-image-path assets/img/teams \
             --output ../data/deployment-health.json)
+          (cd pipeline && python3 scripts/export_competition_logos.py)
           npm run data:sync
           npm test
           npm run build

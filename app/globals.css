@@ -62,3 +62,7 @@
   .seasonal-home .nav-row { flex-wrap: nowrap; }
   .seasonal-home .nav-icons { width: auto; margin-left: auto; }
 }
+
+/* Page d'une compétition : logo de la saison à gauche du titre (comme l'ancien site). */
+.competition-hero-with-logo { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: 42px; align-items: center; }
+@media (max-width: 760px) { .competition-hero-with-logo { grid-template-columns: 1fr; gap: 22px; } }

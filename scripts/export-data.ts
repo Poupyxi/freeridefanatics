@@ -198,7 +198,7 @@ for (const c of competitions) {
   const sv = standingsView(c);
   const leader = (r: (typeof sv.men)[number] | undefined) => (r ? { slug: r.slug, name: r.name, points: r.total } : null);
   const view: CompetitionView = {
-    id: c.id, name: c.name, shortName: c.shortName, sport: c.sport, discipline: c.discipline, season: c.season,
+    id: c.id, name: c.name, shortName: c.shortName, sport: c.sport, discipline: c.discipline, season: c.season, logo: c.logo,
     rounds: rounds.map((r) => ({ slug: r.slug, name: r.name, event: r.event, place: r.place, month: r.month, index: r.index, winners: { men: winner("men", r), women: winner("women", r) } })),
     overview: { events: rounds.length, ridersScored: sv.men.length + sv.women.length, teams: sv.teams.length, leaders: { men: leader(sv.men[0]), women: leader(sv.women[0]) } },
     standings: sv,
@@ -223,7 +223,7 @@ for (const c of competitions) {
 }
 const compIndex: CompetitionIndex = {
   generatedAt: new Date().toISOString(),
-  competitions: competitions.map((c) => { const sv = standingsView(c); return { id: c.id, name: c.name, shortName: c.shortName, sport: c.sport, discipline: c.discipline, season: c.season, rounds: getRounds(c).length, riders: sv.men.length + sv.women.length, teams: sv.teams.length }; }),
+  competitions: competitions.map((c) => { const sv = standingsView(c); return { id: c.id, name: c.name, shortName: c.shortName, sport: c.sport, discipline: c.discipline, season: c.season, logo: c.logo, rounds: getRounds(c).length, riders: sv.men.length + sv.women.length, teams: sv.teams.length }; }),
 };
 write(path.join(compsDir, "index.json"), compIndex);
 

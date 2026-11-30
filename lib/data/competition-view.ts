@@ -10,6 +10,7 @@ export interface StageView { men: RoundResultRow[]; women: RoundResultRow[]; tea
 export interface RoundResults { stages: ("Qualifier" | "Final")[]; byStage: Partial<Record<"Qualifier" | "Final", StageView>>; counts: { men: number; women: number } }
 export interface CompetitionView {
   id: string; name: string; shortName: string; sport: string; discipline: string; season: number;
+  logo?: { src: string; name: string };
   rounds: RoundView[];
   overview: { events: number; ridersScored: number; teams: number; leaders: { men: Leader | null; women: Leader | null } };
   standings: StandingsView;
@@ -18,5 +19,5 @@ export interface CompetitionView {
   seo: Record<string, { title: string; description: string }>;
 }
 export interface Leader { slug: string; name: string; points: number }
-export interface CompetitionIndexRow { id: string; name: string; shortName: string; sport: string; discipline: string; season: number; rounds: number; riders: number; teams: number }
+export interface CompetitionIndexRow { id: string; name: string; shortName: string; sport: string; discipline: string; season: number; logo?: { src: string; name: string }; rounds: number; riders: number; teams: number }
 export interface CompetitionIndex { generatedAt: string; competitions: CompetitionIndexRow[] }

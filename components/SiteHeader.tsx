@@ -2,11 +2,11 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import type { NavGroup } from "@/lib/nav";
+import type { NavYear } from "@/lib/nav";
 import SeasonSwitch, { useSeason } from "./SeasonSwitch";
 
 /** En-tête d'origine : logo, menus déroulants, masquage au scroll, menu mobile. */
-export default function SiteHeader({ groups }: { groups: NavGroup[]; riderCount?: number }) {
+export default function SiteHeader({ years }: { years: NavYear[]; riderCount?: number }) {
   const [open, setOpen] = useState(false);
   const header = useRef<HTMLElement>(null);
   const pathname = usePathname();
@@ -33,9 +33,7 @@ export default function SiteHeader({ groups }: { groups: NavGroup[]; riderCount?
   const close = () => setOpen(false);
   // Le menu Competitions suit la bascule été/hiver (vélo en été, ski et snowboard en hiver).
   const season = useSeason();
-  const menu = groups
-    .map((g) => ({ ...g, items: g.items.filter((i) => i.winter === (season === "winter")) }))
-    .filter((g) => g.items.length);
+  const menu = years.map((y) => ({ year: y.year, count: season === "winter" ? y.winter : y.summer })).filter((y) => y.count > 0);
   // La bascule été/hiver pilote l'accueil et la liste des compétitions.
   const isHub = pathname.replace(/(\.html|\/)$/, "") === "/competitions";
   const active = (p: string) => (pathname === p || pathname.startsWith(p + "/") ? "active" : undefined);
@@ -58,11 +56,10 @@ export default function SiteHeader({ groups }: { groups: NavGroup[]; riderCount?
             {menu.length > 0 && (
               <div className="dropdown">
                 <div className="dropdown-inner">
-                  {menu.map((g) => (
-                    <div className="competition-menu-group" key={g.title}>
-                      <Link href={g.href} className="competition-menu-title" onClick={close}>{g.title}</Link>
-                      {g.items.map((i) => <Link key={i.href} href={i.href} onClick={close}><strong>{i.name}</strong><small>{i.sub}</small></Link>)}
-                    </div>
+                  {menu.map((y) => (
+                    <Link key={y.year} href={`/competitions?year=${y.year}`} onClick={close}>
+                      <strong>{y.year}</strong><small>{y.count} {y.count === 1 ? "competition" : "competitions"}</small>
+                    </Link>
                   ))}
                 </div>
               </div>

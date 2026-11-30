@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useJson } from "@/lib/use-json";
 import type { CompetitionIndex } from "@/lib/data/competition-view";
 import { L } from "./parts";
@@ -7,11 +7,12 @@ import { useSeason } from "@/components/SeasonSwitch";
 
 export default function Hub() {
   const idx = useJson<CompetitionIndex>("/data/competitions/index.json");
-  const [picked, setPicked] = useState<{ season: string; year: string }>({ season: "summer", year: "all" });
   const season = useSeason();
-  // Le filtre d'année vaut pour une saison : changer de saison le remet à « All years ».
-  const year = picked.season === season ? picked.year : "all";
-  const setYear = (y: string) => setPicked({ season, year: y });
+  // L'année choisie vit dans l'URL (?year=2027) : le menu du header y mène directement.
+  const sp = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const setYear = (y: string) => router.replace(y === "all" ? pathname : `${pathname}?year=${y}`, { scroll: false });
   const all = idx.status === "ready" ? idx.data.competitions : [];
   // Été (vélo) / hiver (ski, snowboard) : même règle que competition_is_winter dans build.py.
   const isWinter = (c: (typeof all)[number]) => `${c.sport} ${c.discipline} ${c.name}`.toLowerCase().replace(/-/g, " ").split(/\s+/).some((w) => w === "ski" || w === "snowboard");
@@ -20,6 +21,9 @@ export default function Hub() {
   // Années d'une saison : comme l'ancien site, toute année écrite dans la saison, le nom ou l'identifiant.
   const yearsOf = (c: (typeof list)[number]) => [...new Set(`${c.season} ${c.name} ${c.id}`.match(/\b20\d{2}\b/g) ?? [String(c.season)])];
   const years = [...new Set(list.flatMap(yearsOf))].sort().reverse();
+  // Une année absente de la saison affichée (bascule été/hiver) revient à « All years ».
+  const wanted = sp.get("year") ?? "all";
+  const year = years.includes(wanted) ? wanted : "all";
   const shown = list.filter((c) => year === "all" || yearsOf(c).includes(year));
   const sections = years.filter((y) => year === "all" || y === year)
     .map((y) => ({ year: y, items: shown.filter((c) => yearsOf(c).includes(y)).sort((a, b) => a.shortName.localeCompare(b.shortName)) }))

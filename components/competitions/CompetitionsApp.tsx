@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { applyMeta, usePath } from "@/lib/spa-nav";
 import { useJson } from "@/lib/use-json";
 import { useBodyClass } from "@/lib/body-class";
@@ -59,7 +59,7 @@ export default function CompetitionsApp({ initial }: { initial: "hub" | "detail"
     if (seo) applyMeta({ title: `${seo.title} | RidersFanatics`, description: seo.description, canonical });
   }, [view.kind, tab, roundSlug, c]);
 
-  if (view.kind === "hub") return <Hub />;
+  if (view.kind === "hub") return <Suspense fallback={null}><Hub /></Suspense>;
   if (!c) {
     const missing = id === null || fetched.status === "missing";
     return (

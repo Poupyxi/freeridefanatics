@@ -11,7 +11,7 @@ export default function SiteChrome({ children, beforeFooter }: { children: React
   return (
     <>
       <a className="skip-link" href="#main-content">Skip to main content</a>
-      <SiteHeader groups={competitionMenu()} riderCount={getRiders().length} />
+      <SiteHeader years={competitionMenu()} riderCount={getRiders().length} />
       <main id="main-content">{children}</main>
       {beforeFooter}
       <FooterAd live={ADS_LIVE} client={ADS_CLIENT} slot={ADS_SLOT} preview={IS_PREPROD} />

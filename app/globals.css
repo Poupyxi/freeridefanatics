@@ -4,8 +4,8 @@
   --mono: var(--font-space-mono), 'Space Mono', monospace;
   --body: var(--font-inter), Inter, system-ui, sans-serif;
   --gutter: clamp(16px, 4vw, 32px);
-  /* Pleine largeur sur ordinateur : seules les marges latérales (--gutter) restent. */
-  --maxw: none;
+  /* Contenu centré, limité à 1440 px sur grand écran (fond et illustration restent pleine largeur). */
+  --maxw: 1440px;
 }
 .wrap { max-width: var(--maxw); }
 .container { width: 100%; max-width: var(--maxw); margin-inline: auto; padding-inline: var(--gutter); }
@@ -44,3 +44,21 @@
 /* Pleine largeur : plus de colonnes de riders sur les grands écrans, pour garder des cartes de taille raisonnable. */
 @media (min-width: 1600px) { .grid-riders { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (min-width: 2000px) { .grid-riders { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+/* Accueil plus épuré : la colline se fond à gauche au lieu de s'arrêter net. */
+@media (min-width: 561px) {
+  .seasonal-home .season-ground {
+    right: -2%;
+    width: 75%;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 30%);
+    mask-image: linear-gradient(to right, transparent, #000 30%);
+  }
+}
+@media (max-width: 560px) {
+  .seasonal-home .season-ground { left: -2%; right: -2%; width: auto; }
+}
+/* Téléphone : logo, bascule été/hiver et menu tiennent sur une seule ligne. */
+@media (max-width: 430px) {
+  .seasonal-home .nav-row { flex-wrap: nowrap; }
+  .seasonal-home .nav-icons { width: auto; margin-left: auto; }
+}

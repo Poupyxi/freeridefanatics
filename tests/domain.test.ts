@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getCompetitions, getRounds, getStandings, getTeamStandings } from "@/lib/domain/competitions";
-import { getCategories } from "@/lib/domain/equipment";
+import { equipmentFamily, getCategories } from "@/lib/domain/equipment";
 import { POINTS_LADDERS, isParticipation, pointsForPlace } from "@/lib/domain/ladders";
 
 const comp = () => getCompetitions()[0];
@@ -46,8 +46,17 @@ describe("équipement", () => {
   it("regroupe les alias et classe par nombre de riders", () => {
     const frames = getCategories().find((c) => c.category === "Frame")!;
     expect(frames.products[0].brand).toBe("Commençal");
-    expect(frames.products[0].model).toBe("Supreme DH V5.2");
+    // Famille : V5 et V5.2 sont le même cadre.
+    expect(frames.products[0].model).toBe("Supreme DH V5");
     expect(frames.slug).toBe("frame");
+  });
+  it("regroupe les variantes perso d'un même produit (famille)", () => {
+    expect(equipmentFamily("Commençal", "COMMENCAL_SUPREME DH V5.2 PURE WHITE 2027 AmauryPierron", "Amaury Pierron")).toBe("Supreme DH V5");
+    expect(equipmentFamily("Commençal", "Supreme DH V5.2_Mullet")).toBe("Supreme DH V5");
+    expect(equipmentFamily("Santa Cruz", "V10_Jackson Goldstone", "Jackson Goldstone")).toBe("V10");
+    expect(equipmentFamily("Pivot", "Phoenix_2026")).toBe("Phoenix");
+    expect(equipmentFamily("Renthal", "Fatbar Carbon 20mm Rise_M172")).toBe("Fatbar Carbon");
+    expect(equipmentFamily("Commençal", "Meta V5")).toBe("Meta V5");
   });
   it("catégories sans modèle exclues des classements", () => {
     for (const c of getCategories()) for (const p of c.products) expect(p.model).not.toBe("");

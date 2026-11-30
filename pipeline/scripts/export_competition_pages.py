@@ -67,6 +67,25 @@ def clean_html(html, page_path):
     )
 
 
+COMPARE_PAYLOAD = re.compile(r'data-compare-product="([^"]*)"')
+
+
+def clean_compare_payloads(html):
+    """Map the links stored in the comparator JSON to the Next.js routes."""
+    import html as html_lib
+
+    def fix(match):
+        payload = json.loads(html_lib.unescape(match.group(1)))
+        for rider in payload.get("riders") or []:
+            rider["url"] = clean_url(rider.get("url") or "", "/")
+        if payload.get("image"):
+            payload["image"] = clean_url(payload["image"], "/")
+        value = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+        return f'data-compare-product="{html_lib.escape(value, quote=True)}"'
+
+    return COMPARE_PAYLOAD.sub(fix, html)
+
+
 def extract(document, page_path):
     """Keep <main> content plus the page title and meta description."""
     main = re.search(r"<main\b[^>]*>(.*)</main>", document, re.S)
@@ -158,10 +177,24 @@ def main():
         "standings": (build.build_standings(riders), "/standings.html"),
         "about": (build.build_trust_pages()["about.html"], "/about.html"),
     }
+    # Equipment : annuaire et une page par catégorie, avec les variantes regroupées par famille.
+    static_pages["equipment"] = (build.build_equipment_directory(riders), "/equipment.html")
+    equipment_dir = os.path.join(static_dir, "equipment")
+    os.makedirs(equipment_dir, exist_ok=True)
+    for name in os.listdir(equipment_dir):
+        os.remove(os.path.join(equipment_dir, name))
+    categories = []
+    for category, products in build.collect_equipment(riders).items():
+        slug = build.equip_image_slug(category, "", "")
+        page = extract(build.build_equipment_category_page(category, products), f"/equipment/{slug}.html")
+        page["html"] = clean_compare_payloads(page["html"])
+        with open(os.path.join(equipment_dir, f"{slug}.json"), "w", encoding="utf-8") as handle:
+            json.dump(page, handle, ensure_ascii=False)
+        categories.append(slug)
     for name, (document, page_path) in static_pages.items():
         with open(os.path.join(static_dir, f"{name}.json"), "w", encoding="utf-8") as handle:
             json.dump(extract(document, page_path), handle, ensure_ascii=False)
-    print(f"static pages: {', '.join(static_pages)} -> {static_dir}")
+    print(f"static pages: {', '.join(static_pages)} + {len(categories)} equipment categories -> {static_dir}")
 
 
 if __name__ == "__main__":

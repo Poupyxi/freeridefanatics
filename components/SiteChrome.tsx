@@ -3,6 +3,7 @@ import SiteHeader from "./SiteHeader";
 import SiteFooter from "./SiteFooter";
 import FooterAd from "./FooterAd";
 import PromoStrip from "./home/PromoStrip";
+import CompareTray from "./compare/CompareTray";
 import { competitionMenu } from "@/lib/nav";
 import { getRiders } from "@/lib/data/riders";
 import { ADS_CLIENT, ADS_LIVE, ADS_SLOT, IS_PREPROD } from "@/lib/site";
@@ -17,6 +18,7 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
       <PromoStrip />
       <FooterAd live={ADS_LIVE} client={ADS_CLIENT} slot={ADS_SLOT} preview={IS_PREPROD} />
       <SiteFooter />
+      <CompareTray />
     </>
   );
 }

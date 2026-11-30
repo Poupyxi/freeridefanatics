@@ -2,11 +2,23 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { GROUP_CONTENT, GROUP_ORDER, getCategories } from "@/lib/domain/equipment";
 import Picture from "@/components/Picture";
+import EquipmentProdPage from "@/components/equipment/EquipmentProdPage";
+import { staticPage } from "@/lib/data/static-pages";
 import styles from "./equipment.module.css";
 
-export const metadata: Metadata = { title: "Equipment", description: "Race equipment of professional riders, by category: most represented products and the riders using them.", alternates: { canonical: "/equipment" } };
+/** Annuaire Equipment de la prod (build_equipment_directory) ; la version React sert de repli sans export. */
+export function generateMetadata(): Metadata {
+  const page = staticPage("equipment");
+  return {
+    title: page?.title ? { absolute: page.title } : "Equipment",
+    description: page?.description || "Race equipment of professional riders, by category: most represented products and the riders using them.",
+    alternates: { canonical: "/equipment" },
+  };
+}
 
 export default function EquipmentPage() {
+  const page = staticPage("equipment");
+  if (page) return <EquipmentProdPage html={page.html} />;
   const cats = getCategories();
   const productCount = cats.reduce((s, c) => s + c.products.length, 0);
   return (

@@ -149,13 +149,19 @@ def main():
         count += 1
     print(f"competition pages: {count}/{len(build.COMPETITIONS)} competitions -> {target}")
 
-    # Page Brands (lien du pied de page de la prod) : même contenu que brands.html. Le builder
-    # écrit aussi les logos dans assets/img/brands, copiés vers public/img/brands par data:sync.
+    # build_brands_directory écrit aussi les logos dans assets/img/brands (copiés par data:sync).
     static_dir = os.path.join(os.path.dirname(build.COMPETITIONS_PATH), "static-pages")
     os.makedirs(static_dir, exist_ok=True)
-    with open(os.path.join(static_dir, "brands.json"), "w", encoding="utf-8") as handle:
-        json.dump(extract(build.build_brands_directory(riders), "/brands.html"), handle, ensure_ascii=False)
-    print(f"static pages: brands -> {static_dir}")
+    # Pages reprises telles quelles de la prod : Brands (pied de page), Standings et About.
+    static_pages = {
+        "brands": (build.build_brands_directory(riders), "/brands.html"),
+        "standings": (build.build_standings(riders), "/standings.html"),
+        "about": (build.build_trust_pages()["about.html"], "/about.html"),
+    }
+    for name, (document, page_path) in static_pages.items():
+        with open(os.path.join(static_dir, f"{name}.json"), "w", encoding="utf-8") as handle:
+            json.dump(extract(document, page_path), handle, ensure_ascii=False)
+    print(f"static pages: {', '.join(static_pages)} -> {static_dir}")
 
 
 if __name__ == "__main__":

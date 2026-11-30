@@ -20,7 +20,7 @@ export default function Rankings({ view }: { view: StandingsView }) {
     <section className="section home-rankings" id="rankings">
       <div className="wrap">
         <div className="section-head">
-          <div><div className="label">Current competition · Season {view.season}</div><h2>DH Rankings</h2></div>
+          <div><div className="label">General ranking · Season {view.season}</div><h2>UCI Downhill World Cup</h2></div>
           <Link className="see-all" href="/standings">View all competition standings →</Link>
         </div>
         <div className="rankings-grid">

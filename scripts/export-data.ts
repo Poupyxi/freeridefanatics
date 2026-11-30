@@ -10,6 +10,7 @@ import { standingsView } from "../lib/view/standings";
 import { canonicalProduct, categorySlug, equipmentImage, getCategories, prettifyCategory } from "../lib/domain/equipment";
 import { normText } from "../lib/domain/text";
 import { palmares } from "../lib/domain/palmares";
+import { teamBikes } from "../lib/domain/team-bike";
 import { genderOf } from "../lib/domain/ladders";
 import { STAGES, compareRound, countsAsStart, hasPoints, historyPlace, resultStage, resultStatus, roundSortKey, stageSummary, timeValue, type Stage } from "../lib/domain/results";
 import { imageSet } from "../lib/images";
@@ -137,6 +138,7 @@ for (const r of [...riders, ...winterRiders]) {
     instagram: handle ? { handle: `@${handle}`, url: `https://instagram.com/${handle}` } : null,
     achievements, photo, hero, initials: initialsOf(r.display_name),
     banner: banner.map((b) => b.part), groups,
+    teamBikes: discipline === "bike" ? teamBikes(r, season) : [],
     flat: items.map((i) => ({ category: i.view.category, label: i.view.title })),
     season,
     results: { rows, competitions: comps }, related,

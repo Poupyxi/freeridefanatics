@@ -172,7 +172,7 @@ jobs:
         run: |
           set -euo pipefail
           test -s data/drive/live-image-manifest.json
-          IMG="assets/img/drive-library assets/img/riders assets/img/riders-action assets/img/equipment assets/img/brands assets/img/competitions assets/img/teams"
+          IMG="assets/img/drive-library assets/img/riders assets/img/riders-action assets/img/equipment assets/img/brands assets/img/competitions assets/img/teams assets/img/team-bikes"
           python3 scripts/image_snapshot_hash.py $IMG > data/drive/live-images-version.txt
           python3 scripts/deployment_health.py create \
             --riders data/notion/riders.json \

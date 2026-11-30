@@ -4604,9 +4604,9 @@ def equipment_product_ranking(category, products, asset_prefix="", category_href
 
 def equipment_category_card(category, products, index):
     label = equipment_category_plural(category)
-    ranked = sorted(products.values(), key=lambda p: (-p["points"], -len(p["riders"]), p["brand"], p["model"]))
+    ranked = sorted(products.values(), key=lambda p: (-len(p["riders"]), -p["points"], p["brand"], p["model"]))
     riders = {r["slug"] for p in ranked for r in p["riders"]}
-    leader = ranked[0] if ranked else {"brand": "", "model": "", "points": 0}
+    leader = ranked[0] if ranked else {"brand": "", "model": "", "points": 0, "riders": []}
     leader_name = " ".join([leader["brand"], leader["model"]]).strip()
     photo = product_photo(category, leader) if leader_name else None
     group = DIRECTORY_GROUP_MAP.get(category, "Frame & suspension")
@@ -4615,7 +4615,7 @@ def equipment_category_card(category, products, index):
     return f'''<a class="equipment-category-card" href="equipment/{equip_image_slug(category, '', '')}.html">
       <div class="equipment-category-media">{media}<span class="equipment-category-number">{index:02d}</span><span class="equipment-category-arrow" aria-hidden="true">↗</span></div>
       <div class="equipment-category-body"><span class="label">{esc(label)}</span><h3>{esc(leader_name)}</h3>
-      <p>Most represented · {leader['points']} competition points</p>
+      <p>Most used · {len(leader['riders'])} rider{'s' if len(leader['riders']) != 1 else ''}</p>
       <div class="equipment-category-stats"><span><strong>{len(ranked)}</strong> products</span><span><strong>{len(riders)}</strong> riders</span></div></div>
     </a>'''
 
@@ -4624,7 +4624,7 @@ def equipment_hero_visual(by_cat, asset_prefix=""):
     cards = []
     for slot, category in enumerate(preferred, 1):
         products = by_cat.get(category) or {}
-        ranked = sorted(products.values(), key=lambda p: (-p["points"], -len(p["riders"]), p["brand"], p["model"]))
+        ranked = sorted(products.values(), key=lambda p: (-len(p["riders"]), -p["points"], p["brand"], p["model"]))
         if not ranked:
             continue
         leader = ranked[0]
@@ -4697,7 +4697,7 @@ def build_equipment_directory(riders, winter=False):
 <div class="wrap">{breadcrumb_html([("Home", prefix), ("Equipment", "equipment.html")])}</div>
 <section class="section equipment-catalogue" id="equipment-catalogue"><div class="wrap"><div class="equipment-catalogue-head"><div><div class="label">Equipment catalogue</div><h2>Most used equipment.</h2><p>Each category is ranked by the number of associated riders. The first three references are visible; scroll within a category to see the complete ranking.</p></div><a class="see-all" href="{methodology_href}">How rankings work →</a></div><nav class="equipment-group-nav" aria-label="Equipment categories">{group_nav}</nav>{"".join(category_sections)}
 {compare_banner}
-<div class="guide-callout"><strong>How to read these rankings</strong><p>Combined rider points describe competitive presence in the tracked field. They are not a laboratory comparison: sponsorship, rider count and team selection influence every total.</p></div></div></section></main>'''
+<div class="guide-callout"><strong>How to read these rankings</strong><p>Each product is ranked by the number of tracked riders using it. It is not a laboratory comparison: sponsorship and team selection influence every count.</p></div></div></section></main>'''
     html += footer_html(prefix, seasonal=winter)
     html += f'<script src="{prefix}assets/js/equipment-lightbox.js" defer></script>{f"<link rel=\"stylesheet\" href=\"{prefix}assets/css/rider-setup-share.css?v=3\"><script src=\"{prefix}assets/js/rider-setup-share.js?v=4\" defer></script>" if IS_PREPROD else ""}\n'
     return html
@@ -4969,7 +4969,8 @@ EQUIPMENT_EDITORIAL = {
 
 def build_equipment_category_page(category, products, winter=False):
     label = equipment_category_plural(category)
-    ranked = sorted(products.values(), key=lambda p: (-p["points"], -len(p["riders"]), p["brand"], p["model"]))
+    # Classement par nombre de riders, puis podiums (les points ne sont plus affichés).
+    ranked = sorted(products.values(), key=lambda p: (-len(p["riders"]), -product_podiums(p), -p["points"], p["brand"], p["model"]))
     tracked_riders = {r["slug"] for p in ranked for r in p["riders"]}
     seo = WINTER_EQUIPMENT_CATEGORY_SEO.get(category) if winter else None
     path = winter_equipment_category_path(category) if winter else equipment_category_path(category)
@@ -4979,9 +4980,7 @@ def build_equipment_category_page(category, products, winter=False):
     schema_items = []
     for position, p in enumerate(ranked, 1):
         title = " ".join([p["brand"], p["model"]]).strip()
-        variants = p.get("variants") or {}
-        if len(set(variants.values())) < 2:
-            variants = {}
+        variants = {}
         rider_links = "".join(
             f'<a href="{rider_root}/{r["slug"]}.html">{esc(r["display_name"])}'
             + (f' <small class="equipment-variant">{esc(variants[r["slug"]])}</small>' if variants.get(r["slug"]) else "")
@@ -5014,27 +5013,26 @@ def build_equipment_category_page(category, products, winter=False):
             "teams": sorted({r.get("team") or "Privateer" for r in p["riders"]}),
             "podiums": podiums,
             "wins": product_wins(p),
-            "variants": sorted(set((p.get("variants") or {}).values())),
             "image": f"/assets/img/equipment/{photo}" if photo else "",
             "productUrl": p["link"] or p["amazon_link"] or "",
             "competition": CURRENT_COMPETITION["name"],
         }
         compare_json = esc_attr(json.dumps(compare_payload, ensure_ascii=False, separators=(",", ":")))
         compare_button = f'<button class="compare-toggle" type="button" data-compare-product="{compare_json}" aria-pressed="false">Compare</button>'
-        rows.append(f'''<article class="equipment-rank-card"><span class="equipment-rank">{position:02d}</span>{photo_html}<div class="equipment-rank-main"><div class="label">{esc(label)}</div><h2>{esc(title)}</h2><p><strong>{p['points']} pts</strong> · {len(p['riders'])} tracked rider{'s' if len(p['riders']) != 1 else ''}{f" · {podiums} podium{'s' if podiums != 1 else ''}" if podiums else ''}</p><div class="equipment-riders">{rider_links}</div><div class="equip-actions">{compare_button}{external}</div></div></article>''')
+        rows.append(f'''<article class="equipment-rank-card"><span class="equipment-rank">{position:02d}</span>{photo_html}<div class="equipment-rank-main"><div class="label">{esc(label)}</div><h2>{esc(title)}</h2><p><strong>{len(p['riders'])} tracked rider{'s' if len(p['riders']) != 1 else ''}</strong>{f" · {podiums} podium{'s' if podiums != 1 else ''}" if podiums else ''}</p><div class="equipment-riders">{rider_links}</div><div class="equip-actions">{compare_button}{external}</div></div></article>''')
         schema_items.append({"@type": "ListItem", "position": position, "name": title})
     leader = " ".join([ranked[0]["brand"], ranked[0]["model"]]).strip() if ranked else "—"
     brand_count = len({p["brand"] for p in ranked if p["brand"]})
-    total_points = sum(p["points"] for p in ranked)
-    leader_share = round((ranked[0]["points"] / total_points) * 100) if ranked and total_points else 0
+    total_uses = sum(len(p["riders"]) for p in ranked)
+    leader_share = round((len(ranked[0]["riders"]) / total_uses) * 100) if ranked and total_uses else 0
     context, compare_note = EQUIPMENT_EDITORIAL.get(category, (
         f"{label} form part of a complete professional downhill race setup.",
         "Compare documented rider and team adoption, and use points only as a measure of presence in the tracked field.",
     ))
-    description = seo["description"] if seo else f"Compare {len(ranked)} {label.lower()} used by {len(tracked_riders)} tracked professional downhill riders. See rider count, competition points and associated profiles."
+    description = seo["description"] if seo else f"Compare {len(ranked)} {label.lower()} used by {len(tracked_riders)} tracked professional downhill riders. See rider count, podiums and associated profiles."
     page_title = seo["title"] if seo else f"Pro Downhill {label} | {SITE_NAME}"
     page_h1 = seo["h1"] if seo else f"{label} used by professional downhill riders."
-    page_subtitle = seo["subtitle"] if seo else f"{description} The current points leader in this category is {leader}."
+    page_subtitle = seo["subtitle"] if seo else f"{description} The most used product in this category is {leader}."
     page_h2 = seo["h2"] if seo else f"{label} leaderboard"
     seo_paragraph = seo["paragraph"] if seo else ""
     html = head(
@@ -5048,8 +5046,8 @@ def build_equipment_category_page(category, products, winter=False):
     html += winter_header(root_prefix, "equipment", len(tracked_riders)) if winter else header_html(root_prefix, active="equipment")
     html += f'''<main><section class="hero equipment-hero"><div class="wrap hero-inner"><div class="label">{'Professional freeride · Winter equipment' if winter else 'Professional downhill · Competition-based data'}</div><h1>{esc(page_h1)}</h1><p class="sub">{esc(page_subtitle)}</p></div></section>
 <div class="wrap">{breadcrumb_html([("Home", root_prefix), ("Equipment", "../equipment.html"), (label, (seo["slug"] if seo else equip_image_slug(category, '', '')) + ".html")])}</div>
-<section class="section"><div class="wrap"><div class="section-head"><div><div class="label">Ranked by combined rider points</div><h2>{esc(page_h2)}</h2></div><a class="see-all" href="{root_prefix}methodology.html">Read the methodology →</a></div>{f'<p class="seo-category-intro">{esc(seo_paragraph)}</p>' if seo_paragraph else ''}<div class="equipment-ranking-list">{"".join(rows)}</div>
-<section class="equipment-editorial reveal"><div><div class="label">How to read this category</div><h2>What the {esc(label.lower())} data tells us.</h2><p>{esc(context)} {esc(compare_note)}</p><p>The current RidersFanatics dataset connects {len(ranked)} products from {brand_count} brands to {len(tracked_riders)} rider profiles. {esc(leader)} leads by combined rider points and represents {leader_share}% of the points attached to this category. That figure measures competitive exposure, not technical superiority.</p></div><dl class="content-stats"><div><dt>{len(ranked)}</dt><dd>Products</dd></div><div><dt>{brand_count}</dt><dd>Brands</dd></div><div><dt>{len(tracked_riders)}</dt><dd>Riders</dd></div><div><dt>{leader_share}%</dt><dd>Leader share</dd></div></dl></section>
+<section class="section"><div class="wrap"><div class="section-head"><div><div class="label">Ranked by number of riders</div><h2>{esc(page_h2)}</h2></div><a class="see-all" href="{root_prefix}methodology.html">Read the methodology →</a></div>{f'<p class="seo-category-intro">{esc(seo_paragraph)}</p>' if seo_paragraph else ''}<div class="equipment-ranking-list">{"".join(rows)}</div>
+<section class="equipment-editorial reveal"><div><div class="label">How to read this category</div><h2>What the {esc(label.lower())} data tells us.</h2><p>{esc(context)} {esc(compare_note)}</p><p>The current RidersFanatics dataset connects {len(ranked)} products from {brand_count} brands to {len(tracked_riders)} rider profiles. {esc(leader)} is the most used, with {leader_share}% of the riders' choices in this category. That figure measures adoption in the tracked field, not technical superiority.</p></div><dl class="content-stats"><div><dt>{len(ranked)}</dt><dd>Products</dd></div><div><dt>{brand_count}</dt><dd>Brands</dd></div><div><dt>{len(tracked_riders)}</dt><dd>Riders</dd></div><div><dt>{leader_share}%</dt><dd>Leader share</dd></div></dl></section>
 <div class="guide-callout"><strong>Editorial and data status</strong><p>This table records competitive usage within the RidersFanatics dataset. It does not claim that the first product is universally better, and race prototypes may differ from retail specifications. Counts are recalculated from the rider records at build time, so every category stays connected to its supporting profiles. Page generated from data updated {esc(SITE_UPDATED)}; see the <a href="{root_prefix}methodology.html">methodology</a> or <a href="{root_prefix}contact.html">report a correction</a>.</p></div></div></section></main>'''
     html += footer_html(root_prefix, seasonal=winter)
     return html

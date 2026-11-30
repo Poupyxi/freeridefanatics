@@ -16,6 +16,8 @@ export interface Competition {
   discipline: string;
   season: number;
   status: string;
+  /** Logo de la saison (Drive, sinon logo embarqué du pipeline), servi depuis /img/competitions. */
+  logo?: { src: string; name: string };
 }
 export interface RoundInfo { event: string; slug: string; name: string; place: string; month: string; index: number }
 
@@ -29,12 +31,22 @@ function loadSeries(): RawSeries[] {
   return (JSON.parse(fs.readFileSync(file, "utf8")).series ?? []) as RawSeries[];
 }
 
+/** Logos résolus par pipeline/scripts/export_competition_logos.py (même règle que l'ancien site). */
+function loadLogos(): Record<string, { src: string; name: string }> {
+  const file = path.join(process.cwd(), "data/notion/competition-logos.json");
+  if (!fs.existsSync(file)) return {};
+  const logos = JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, { src: string; name: string }>;
+  return Object.fromEntries(Object.entries(logos).filter(([, l]) => fs.existsSync(path.join(process.cwd(), "public", l.src))));
+}
+
 export function getCompetitions(): Competition[] {
+  const logos = loadLogos();
   return loadSeries()
     .filter((s) => IS_PREPROD || s.status === "published")
     .map((s) => ({
       id: s.id, name: s.name, shortName: s.short_name ?? s.name, sport: s.sport ?? "Mountain bike",
       discipline: s.discipline ?? "Downhill", season: s.season ?? new Date().getFullYear(), status: s.status ?? "draft",
+      logo: logos[s.id],
     }));
 }
 export const getCompetition = (id: string) => getCompetitions().find((c) => c.id === id);

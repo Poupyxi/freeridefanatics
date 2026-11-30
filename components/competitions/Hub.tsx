@@ -29,7 +29,9 @@ export default function Hub() {
         {idx.status === "error" && <p className="data-note">Competitions could not be loaded. Please retry.</p>}
         <div className="competition-grid">
           {shown.map((c) => (
-            <article className="competition-card" key={c.id}>
+            <article className={c.logo ? "competition-card has-logo" : "competition-card"} key={c.id}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {c.logo && <div className="competition-card-logo"><img src={c.logo.src} alt={c.logo.name} decoding="async" /></div>}
               <div className="competition-card-top"><span className="competition-status">Results available</span><span>{c.season}</span></div>
               <div className="competition-sport">{c.sport} · {c.discipline}</div>
               <h2>{c.shortName}</h2>

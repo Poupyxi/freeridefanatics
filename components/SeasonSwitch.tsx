@@ -28,8 +28,8 @@ export default function SeasonSwitch() {
   }, []);
 
   useEffect(() => {
-    const root = document.querySelector(".seasonal-home");
-    root?.classList.toggle("season-winter", winter);
+    // Accueil (toute la page), header et pied de page portent .seasonal-home.
+    document.querySelectorAll(".seasonal-home").forEach((root) => root.classList.toggle("season-winter", winter));
     document.body.classList.toggle("season-winter", winter);
     document.querySelectorAll<HTMLElement>("[data-season-scope]").forEach((el) => { el.hidden = el.dataset.seasonScope !== (winter ? "winter" : "summer"); });
     const status = document.getElementById("season-appearance-status");

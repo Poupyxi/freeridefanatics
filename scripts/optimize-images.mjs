@@ -6,7 +6,9 @@ import path from "node:path";
 import sharp from "sharp";
 
 const root = path.resolve(import.meta.dirname, "../public/img");
-const SKIP = new Set(["reveal"]);
+// drive-library is a raw mirror of the Drive folder that no page references: optimizing its
+// ~2,700 originals took longer than the whole deploy timeout.
+const SKIP = new Set(["reveal", "drive-library"]);
 let made = 0, skipped = 0;
 
 async function walk(dir) {

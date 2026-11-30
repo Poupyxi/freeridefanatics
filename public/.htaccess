@@ -60,7 +60,7 @@ RewriteCond %{REQUEST_FILENAME}.html -f
 RewriteRule ^(.+)$ $1.html [L]
 
 # Public synchronization receipts. All other JSON files remain forbidden.
-RewriteRule ^data/(?:riders/[a-z0-9-]+|competitions/[a-z0-9-]+|sitemap-paths)\.json$ - [L]
+RewriteRule ^data/(?:riders/[a-z0-9-]+|competitions/[a-z0-9-]+|sitemap-paths|promo-pool)\.json$ - [L]
 RewriteRule ^notion-sync-metadata\.json$ - [L,NC]
 RewriteRule ^deployment-(?:health|manifest)\.json$ - [L,NC]
 RewriteRule \.json$ - [F,L,NC]

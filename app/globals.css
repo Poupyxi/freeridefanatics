@@ -68,3 +68,8 @@
 .competition-card:not(.has-logo) > :not(.btn) { grid-column: 1; }
 .competition-card:not(.has-logo) > .btn { grid-column: 2; }
 .competition-card:not(.has-logo) .competition-sport { margin-top: 8px; }
+
+/* Hub des compétitions en hiver : fond bleu très léger sur toute la page. */
+body.competitions-hub-page.season-winter { background: #eef4f8; }
+body.competitions-hub-page.season-winter .promo-strip,
+body.competitions-hub-page.season-winter footer { background: transparent; }

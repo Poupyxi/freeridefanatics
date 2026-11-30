@@ -64,8 +64,14 @@ export default function PromoCards({ initial }: { initial: PromoCard[] }) {
       const current = slug ? pool.find((r) => r.slug === slug) : undefined;
       const disciplines = current?.disciplines.length ? current.disciplines : season === "winter" ? ["ski", "snowboard"] : ["bike"];
       const candidates = pool.filter((r) => r.slug !== slug && r.disciplines.some((d) => disciplines.includes(d)));
-      const woman = pick(candidates.filter((r) => r.gender === "women"));
-      const man = pick(candidates.filter((r) => r.gender === "men"));
+      // Riders avec du matériel connu en priorité, pour que la carte du milieu ait toujours un produit.
+      const draw = (gender: "men" | "women") => {
+        const pool = candidates.filter((r) => r.gender === gender);
+        const equipped = pool.filter((r) => r.equipment.length);
+        return pick(equipped.length ? equipped : pool);
+      };
+      const woman = draw("women");
+      const man = draw("men");
       if (!woman || !man) { setCards(initial); return; }
       const hers = new Set(woman.equipment.map((e) => e.key));
       const common = man.equipment.filter((e) => hers.has(e.key));

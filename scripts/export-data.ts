@@ -9,12 +9,13 @@ import { getCompetitions, getRoundResults, getRounds } from "../lib/domain/compe
 import { standingsView } from "../lib/view/standings";
 import { canonicalProduct, categorySlug, equipmentImage, getCategories, prettifyCategory } from "../lib/domain/equipment";
 import { normText } from "../lib/domain/text";
+import { palmares } from "../lib/domain/palmares";
 import { genderOf } from "../lib/domain/ladders";
 import { STAGES, compareRound, countsAsStart, hasPoints, historyPlace, resultStage, resultStatus, roundSortKey, stageSummary, timeValue, type Stage } from "../lib/domain/results";
 import { imageSet } from "../lib/images";
 import { SITE_URL } from "../lib/site";
 import type { BannerPart, EquipGroupView, EquipItemView, RiderIndex, RiderView } from "../lib/data/rider-view";
-import type { CompetitionIndex, CompetitionView, RoundResultRow, RoundResults, RoundTeamRow, StageView } from "../lib/data/competition-view";
+import type { CompetitionCard, CompetitionIndex, CompetitionView, RoundResultRow, RoundResults, RoundTeamRow, StageView } from "../lib/data/competition-view";
 
 const out = path.resolve(process.argv[2] ?? "out/data");
 const ridersDir = path.join(out, "riders");
@@ -71,7 +72,7 @@ for (const r of [...riders, ...winterRiders]) {
   const hero = imageSet(`/img/riders-action/${r.slug}.webp`, 900, 900, true);
   const photo = imageSet(`/img/riders/${r.slug}.webp`, 400, 400, true);
   const handle = (r.instagram ?? "").replace(/^@/, "");
-  const bullets = (r.bio ?? "").split(" - ").map((p) => p.trim().replace(/^-+\s*|\s*-+$/g, "")).filter(Boolean);
+  const achievements = palmares(r.bio, r.competition_history);
 
   // Équipement : bannière (cadre, fourche, amortisseur avec photo) puis groupes
   const items = r.equipment.map((e) => {
@@ -121,7 +122,11 @@ for (const r of [...riders, ...winterRiders]) {
       cls: p != null && p <= 3 ? `podium p${p}` : "",
     };
   });
-  const comps = [...new Set(rows.map((x) => x.competition))].map((name) => ({ name, count: rows.filter((x) => x.competition === name).length }));
+  // Onglets de résultats : la Coupe du monde UCI d'abord (onglet ouvert par défaut), puis les autres compétitions.
+  const isUci = (name: string) => /\buci\b/i.test(name);
+  const comps = [...new Set(rows.map((x) => x.competition))]
+    .sort((a, b) => Number(isUci(b)) - Number(isUci(a)))
+    .map((name) => ({ name, count: rows.filter((x) => x.competition === name).length }));
   const related = (discipline === "bike" ? field : winterField)[gender].filter((x) => x !== r).slice(0, 4).map((x) => ({ slug: x.slug, name: x.display_name, team: x.team, points: totalPoints(x) }));
 
   const description = `${r.display_name}${r.team ? ` (${r.team})` : ""}: full race setup, results and ${points} points.`;
@@ -130,7 +135,7 @@ for (const r of [...riders, ...winterRiders]) {
     slug: r.slug, name: r.display_name, team: r.team, country: r.country, gender, category: catLabel, points,
     hometown: r.hometown ?? null, age: r.age ?? null, born: r.date_of_birth ?? null,
     instagram: handle ? { handle: `@${handle}`, url: `https://instagram.com/${handle}` } : null,
-    bullets, photo, hero, initials: initialsOf(r.display_name),
+    achievements, photo, hero, initials: initialsOf(r.display_name),
     banner: banner.map((b) => b.part), groups,
     flat: items.map((i) => ({ category: i.view.category, label: i.view.title })),
     season,
@@ -188,7 +193,7 @@ const pick = (variants: string[]) => variants.find((v) => `${v} | RidersFanatics
 const fitMeta = (d: string) => (d.length <= 160 ? d : `${d.slice(0, 157).replace(/\s+\S*$/, "")}…`);
 
 type ProdPage = { title: string; description: string; html: string };
-type ProdPages = { ics?: string; pages: NonNullable<CompetitionView["pages"]> };
+type ProdPages = { ics?: string; pages: NonNullable<CompetitionView["pages"]>; card?: CompetitionCard };
 const prodPages = (id: string): ProdPages | null => {
   const file = path.join(process.cwd(), "data/notion/competition-pages", `${id}.json`);
   return fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")) as ProdPages) : null;
@@ -280,7 +285,12 @@ for (const c of competitions) {
 }
 const compIndex: CompetitionIndex = {
   generatedAt: new Date().toISOString(),
-  competitions: competitions.map((c) => { const sv = standingsView(c); return { id: c.id, name: c.name, shortName: c.shortName, sport: c.sport, discipline: c.discipline, season: c.season, logo: c.logo, rounds: getRounds(c).length, riders: sv.men.length + sv.women.length, teams: sv.teams.length }; }),
+  competitions: competitions.map((c) => {
+    const sv = standingsView(c);
+    // Statut, compteurs et ordre de la carte calculés par build.py (export_competition_pages.py).
+    const card = prodPages(c.id)?.card;
+    return { id: c.id, name: c.name, shortName: c.shortName, sport: c.sport, discipline: c.discipline, season: c.season, logo: c.logo, rounds: getRounds(c).length, riders: sv.men.length + sv.women.length, teams: sv.teams.length, ...(card && { card }) };
+  }),
 };
 write(path.join(compsDir, "index.json"), compIndex);
 

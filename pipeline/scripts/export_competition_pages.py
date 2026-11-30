@@ -115,9 +115,32 @@ def main():
             page = build.build_competition_round(pool, competition, event, number, events, winter=winter)
             pages["rounds"][slug] = extract(page, f"{root}/rounds/{slug}.html")
             pages["roundOrder"].append(slug)
+        # Carte du hub /competitions, mêmes règles que build_competitions_hub :
+        # statut d'après les dates (Coming soon · date / Season in progress / Ended / On load),
+        # compteurs non nuls (équipes à partir de 5) et date de la dernière course pour le tri.
+        status_label, status_class = build.competition_schedule_status(competition)
+        if cid == "redbull-2026" and status_label == "Season in progress":
+            status_label = "Events in progress"
+        stats = build.competition_stats(pool, competition)
+        card_stats = [
+            [value, singular if value == 1 else plural]
+            for value, singular, plural in (
+                (len(stats["events"]), "event", "events"),
+                (len(stats["participants"]), "rider", "riders"),
+                (len(stats["teams"]), "team", "teams"),
+            )
+            if value > 0 and (singular != "team" or value >= 5)
+        ]
         record = {
             "id": cid,
             "winter": winter,
+            "card": {
+                "status": status_label,
+                "statusClass": status_class,
+                "stats": card_stats,
+                "latestRaceDate": build.competition_latest_race_date(competition),
+                "displayName": build.competition_display_name(competition),
+            },
             "ics": build.build_competition_calendar(competition, winter=winter),
             "pages": pages,
         }

@@ -187,12 +187,32 @@ jobs:
             pipeline/data/notion pipeline/data/drive pipeline/data/drive-logo-manifest.json \
             pipeline/assets/img validated-source-sha.txt
 
+      - name: Restore converted WebP images
+        if: steps.change.outputs.changed == 'true'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .cache/webp
+          key: webp-${{ github.run_id }}
+          restore-keys: webp-
+
+      - name: Convert images to WebP
+        if: steps.change.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          npm run data:sync
+          npm run images
+
+      - name: Save converted WebP images
+        if: steps.change.outputs.changed == 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .cache/webp
+          key: webp-${{ github.run_id }}
+
       - name: Build the protected preview
         if: steps.change.outputs.changed == 'true'
         run: |
           set -euo pipefail
-          # Images arrive in WebP from import_images.py: no conversion step.
-          npm run data:sync
           npm test
           npm run build
           grep -q 'Disallow: /' out/robots.txt
@@ -264,28 +284,37 @@ jobs:
       - name: Verify protection and content
         if: steps.change.outputs.changed == 'true'
         run: |
-          set -euo pipefail
+          set -uo pipefail
           ready=0
           for attempt in {1..20}; do
             code="$(curl --silent --output /dev/null --write-out '%{http_code}' https://preprod.ridersfanatics.com/ || true)"
             if test "$code" = "401"; then ready=1; break; fi
             sleep 15
           done
-          test "$ready" = "1"
+          test "$ready" = "1" || { echo "::error::la preprod ne demande pas de mot de passe (code $code)"; exit 1; }
           auth=(--user "$PREPROD_BASIC_USER:$PREPROD_BASIC_PASSWORD")
           base=https://preprod.ridersfanatics.com
-          for path in "" riders standings equipment compare competitions; do
-            test "$(curl --silent --output /dev/null --write-out '%{http_code}' "${auth[@]}" "$base/$path")" = "200"
-          done
+          fail=0
+          # Chaque contrôle affiche son nom et le code reçu (jamais le contenu : les journaux sont publics).
+          status() { curl --silent --output /dev/null --write-out '%{http_code} %{content_type}' "${auth[@]}" "$base/$1"; }
+          expect() {
+            local want="$1" path="$2" got
+            got="$(status "$path")"
+            if test "${got%% *}" = "$want"; then echo "ok    /$path -> $got"; else echo "::error::/$path : attendu $want, reçu $got"; fail=1; fi
+          }
+          for path in "" riders standings equipment compare competitions; do expect 200 "$path"; done
           slug="$(python3 -c 'import json; print(json.load(open("out/data/riders/index.json"))["riders"][0]["slug"])')"
-          test "$(curl --silent --output /dev/null --write-out '%{http_code}' "${auth[@]}" "$base/riders/$slug")" = "200"
-          test "$(curl --silent --output /dev/null --write-out '%{http_code}' "${auth[@]}" "$base/riders/does-not-exist")" = "404"
-          for f in notion-data-version.txt drive-images-version.txt drive-source-version.txt; do
-            curl --fail --silent "${auth[@]}" "$base/$f" > /dev/null
-          done
-          curl --fail --silent "${auth[@]}" "$base/deployment-health.json" | grep -q '"riders"'
-          test "$(curl --fail --silent "${auth[@]}" "$base/deployment-source-sha.txt")" = "$(git rev-parse HEAD)"
-          curl --silent --head "${auth[@]}" "$base/" | grep -qi '^x-robots-tag: noindex, nofollow, noarchive'
+          expect 200 "riders/$slug"
+          expect 404 "riders/does-not-exist"
+          comp="$(python3 -c 'import json; print(json.load(open("out/data/competitions/index.json"))["competitions"][0]["id"])')"
+          expect 200 "competitions/$comp"
+          expect 200 "data/riders/$slug.json"
+          for f in notion-data-version.txt drive-images-version.txt drive-source-version.txt deployment-health.json deployment-source-sha.txt; do expect 200 "$f"; done
+          if curl --fail --silent "${auth[@]}" "$base/deployment-health.json" | grep -q '"riders"'; then echo "ok    deployment-health.json contient les riders"; else echo "::error::deployment-health.json sans riders"; fail=1; fi
+          online_sha="$(curl --fail --silent "${auth[@]}" "$base/deployment-source-sha.txt" | tr -d '[:space:]')"
+          if test "$online_sha" = "$(git rev-parse HEAD)"; then echo "ok    deployment-source-sha.txt = HEAD"; else echo "::error::deployment-source-sha.txt ($online_sha) différent de HEAD ($(git rev-parse HEAD))"; fail=1; fi
+          if curl --silent --head "${auth[@]}" "$base/" | grep -qi '^x-robots-tag: noindex, nofollow, noarchive'; then echo "ok    x-robots-tag noindex"; else echo "::error::en-tête x-robots-tag absent"; fail=1; fi
+          exit "$fail"
 
       - name: Publish the validated snapshot for promotion
         if: steps.change.outputs.changed == 'true'

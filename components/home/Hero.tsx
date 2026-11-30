@@ -24,9 +24,9 @@ export default function Hero({ riderCount, slugs }: { riderCount: number; slugs:
           <h1>Their <em>exact</em> setup. Your next upgrade.</h1>
           <p className="sub">Track {riderCount} professional riders, explore their race setups and compare the equipment they trust across competitions.</p>
           <div className="hero-ctas">
-            <Link href="/riders" className="btn btn-solid">Explore riders</Link>
-            <RandomRider slugs={slugs} className="btn" />
-            <Link href="/compare" className="home-text-link">Compare equipment <span aria-hidden="true">→</span></Link>
+            {/* Mêmes boutons que la prod : rider au hasard, puis toutes les compétitions. */}
+            <RandomRider slugs={slugs} className="btn btn-solid" />
+            <Link href="/competitions" className="btn">Explore competitions</Link>
           </div>
           <div className="ticker-wrap">
             <div className="ticker-track">

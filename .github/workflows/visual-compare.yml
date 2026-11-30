@@ -1,0 +1,35 @@
+name: Visual compare (prod vs preprod)
+# Captures des mêmes pages sur la prod et la preprod, publiées sur une branche de revue (visual-scan).
+# Lecture seule sur les deux sites ; ne déploie rien. Tourne sur preprod (seule branche autorisée
+# à lire les identifiants de la preprod) quand ce workflow ou son script change, ou à la demande.
+on:
+  push:
+    branches: [preprod]
+    paths: [scripts/visual-compare.mjs, .github/workflows/visual-compare.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: preproduction
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - name: Screenshots
+        env:
+          PREPROD_BASIC_USER: ${{ secrets.PREPROD_BASIC_USER }}
+          PREPROD_BASIC_PASSWORD: ${{ secrets.PREPROD_BASIC_PASSWORD }}
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
+          node scripts/visual-compare.mjs visual-scan
+      - name: Publish on the work branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f visual-scan
+          git commit -m "Captures prod / preprod pour comparaison visuelle [skip ci]"
+          git push -f origin HEAD:refs/heads/claude/project-thread-ckq65z

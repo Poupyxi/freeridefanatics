@@ -48,6 +48,7 @@ RewriteRule ^riders/(?!template$)([a-z0-9]+(?:-[a-z0-9]+)*)$ /rider.php?slug=$1 
 # Competition pages: one template (overview, standings, round), data read at request time.
 RewriteRule ^competitions/(?!template$)([a-z0-9]+(?:-[a-z0-9]+)*)$ /competition.php?id=$1 [L,QSA]
 RewriteRule ^competitions/([a-z0-9]+(?:-[a-z0-9]+)*)/standings$ /competition.php?id=$1&view=standings [L,QSA]
+RewriteRule ^competitions/([a-z0-9]+(?:-[a-z0-9]+)*)/riders$ /competition.php?id=$1&view=riders [L,QSA]
 RewriteRule ^competitions/([a-z0-9]+(?:-[a-z0-9]+)*)/rounds/([a-z0-9]+(?:-[a-z0-9]+)*)$ /competition.php?id=$1&view=rounds&round=$2 [L,QSA]
 # Internal PHP helper is never served directly.
 RewriteRule ^_rf\.php$ - [R=404,L]

@@ -155,6 +155,13 @@ write(path.join(ridersDir, "index.json"), index);
 const pick = (variants: string[]) => variants.find((v) => `${v} | RidersFanatics`.length <= 75) ?? variants[variants.length - 1];
 const fitMeta = (d: string) => (d.length <= 160 ? d : `${d.slice(0, 157).replace(/\s+\S*$/, "")}…`);
 
+type ProdPage = { title: string; description: string; html: string };
+type ProdPages = { ics?: string; pages: NonNullable<CompetitionView["pages"]> };
+const prodPages = (id: string): ProdPages | null => {
+  const file = path.join(process.cwd(), "data/notion/competition-pages", `${id}.json`);
+  return fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")) as ProdPages) : null;
+};
+
 // Compétitions : un JSON par compétition (aperçu, classements et résultats de chaque manche).
 const compsDir = path.join(out, "competitions");
 fs.rmSync(compsDir, { recursive: true, force: true });
@@ -219,6 +226,24 @@ for (const c of competitions) {
       })),
     },
   };
+  // Pages de la prod (build.py) exportées par pipeline/scripts/export_competition_pages.py : même rendu que la prod.
+  const prod = prodPages(c.id);
+  if (prod) {
+    view.pages = prod.pages;
+    const seo = (x: ProdPage) => ({ title: x.title.replace(/\s*\|\s*RidersFanatics\s*$/, ""), description: x.description });
+    view.seo = {
+      ...view.seo,
+      overview: seo(prod.pages.season),
+      riders: seo(prod.pages.riders),
+      ...(prod.pages.standings ? { standings: seo(prod.pages.standings) } : {}),
+      ...Object.fromEntries(Object.entries(prod.pages.rounds).map(([slug, x]) => [`round:${slug}`, seo(x)])),
+    };
+    if (prod.ics) {
+      const dir = path.join(out, "..", "competitions", c.id);
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, "season.ics"), prod.ics);
+    }
+  }
   write(path.join(compsDir, `${c.id}.json`), view);
 }
 const compIndex: CompetitionIndex = {
@@ -234,7 +259,11 @@ write(path.join(out, "sitemap-paths.json"), {
     "/", "/riders", "/standings", "/competitions", "/equipment", "/compare", "/contact",
     "/about", "/methodology", "/data-license", "/affiliate-disclosure", "/privacy",
     ...getCategories().map((c) => `/equipment/${c.slug}`),
-    ...getCompetitions().flatMap((c) => [`/competitions/${c.id}`, `/competitions/${c.id}/standings`, ...getRounds(c).map((x) => `/competitions/${c.id}/rounds/${x.slug}`)]),
+    ...getCompetitions().flatMap((c) => {
+      const prod = prodPages(c.id);
+      if (!prod) return [`/competitions/${c.id}`, `/competitions/${c.id}/standings`, ...getRounds(c).map((x) => `/competitions/${c.id}/rounds/${x.slug}`)];
+      return [`/competitions/${c.id}`, `/competitions/${c.id}/riders`, ...(prod.pages.standings ? [`/competitions/${c.id}/standings`] : []), ...prod.pages.roundOrder.map((slug) => `/competitions/${c.id}/rounds/${slug}`)];
+    }),
   ],
   riders: riders.map((r) => `/riders/${r.slug}`),
   guides: ["en", "fr", "de", "es", "it", "pt", "nl", "pl", "ja", "zh-cn"].map((l) => `/guides/${l}`),

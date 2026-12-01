@@ -12,7 +12,7 @@ const DIR = path.join(process.cwd(), "data/notion/static-pages");
  * (les catégories d'équipement dans static-pages/equipment/<slug>.json).
  * null tant qu'aucun export n'existe (dev local sans données Notion).
  */
-export function staticPage(name: "brands" | "standings" | "about" | "equipment" | `equipment/${string}`): StaticPage | null {
+export function staticPage(name: "brands" | "standings" | "about" | "equipment" | "equipment-winter" | `equipment/${string}` | `winter-riders/${string}`): StaticPage | null {
   try {
     const page = JSON.parse(fs.readFileSync(path.join(DIR, `${name}.json`), "utf8")) as StaticPage;
     return page.html ? page : null;

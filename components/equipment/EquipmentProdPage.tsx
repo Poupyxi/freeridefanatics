@@ -3,14 +3,18 @@ import { useEffect, useRef } from "react";
 import { useBodyClass } from "@/lib/body-class";
 import { toggleCompare, useCompare, type CompareItem } from "@/lib/compare-store";
 import { compareMessage } from "@/components/compare/CompareTray";
+import { useSeason } from "@/components/SeasonSwitch";
 
 /**
  * Page Equipment de la prod (annuaire ou catégorie, build.py), exportée par
  * pipeline/scripts/export_competition_pages.py. Ce composant rebranche les boutons
  * « Compare » (data-compare-product) sur la sélection du comparateur.
  */
-export default function EquipmentProdPage({ html }: { html: string }) {
+export default function EquipmentProdPage({ html: summerHtml, winterHtml }: { html: string; winterHtml?: string | null }) {
   useBodyClass("equipment-page");
+  // Annuaire : version ski / snowboard de la prod (/winter/equipment) quand la bascule est sur l'hiver.
+  const season = useSeason();
+  const html = season === "winter" && winterHtml ? winterHtml : summerHtml;
   const root = useRef<HTMLDivElement>(null);
   const selection = useCompare();
 

@@ -86,6 +86,30 @@ def clean_compare_payloads(html):
     return COMPARE_PAYLOAD.sub(fix, html)
 
 
+LIBRARY_SRC = re.compile(r'src="/img/drive-library/([^"]+)"')
+
+
+def copy_library_images(html):
+    """Copy the Drive library photos a page uses (ski / snowboard front and back views)
+    to assets/img/winter-equipment with URL-safe names: the site does not publish the raw library."""
+    import html as html_lib
+    import shutil
+
+    target = os.path.join(ROOT, "assets", "img", "winter-equipment")
+    os.makedirs(target, exist_ok=True)
+
+    def fix(match):
+        relative = html_lib.unescape(match.group(1))
+        source = os.path.join(ROOT, "assets", "img", "drive-library", relative)
+        stem, extension = os.path.splitext(relative)
+        name = re.sub(r"[^a-z0-9]+", "-", stem.lower()).strip("-") + extension.lower()
+        if os.path.isfile(source):
+            shutil.copyfile(source, os.path.join(target, name))
+        return f'src="/img/winter-equipment/{name}"'
+
+    return LIBRARY_SRC.sub(fix, html)
+
+
 def extract(document, page_path):
     """Keep <main> content plus the page title and meta description."""
     main = re.search(r"<main\b[^>]*>(.*)</main>", document, re.S)
@@ -191,10 +215,37 @@ def main():
         with open(os.path.join(equipment_dir, f"{slug}.json"), "w", encoding="utf-8") as handle:
             json.dump(page, handle, ensure_ascii=False)
         categories.append(slug)
+    # Winter (ski, snowboard) : annuaire d'équipement, catégories et fiches riders de la prod
+    # (/winter/... dans la prod, mêmes routes que l'été côté Next, affichées en mode hiver).
+    winter_count = 0
+    if winter_riders:
+        static_pages["equipment-winter"] = (build.build_winter_equipment_directory(winter_riders), "/winter/equipment.html")
+        winter_equipment = build.collect_equipment(build.winter_equipment_riders(winter_riders))
+        for category, seo in build.WINTER_EQUIPMENT_CATEGORY_SEO.items():
+            products = winter_equipment.get(category) or {}
+            if not products:
+                continue
+            page = extract(build.build_equipment_category_page(category, products, winter=True), f"/winter/equipment/{seo['slug']}.html")
+            page["html"] = clean_compare_payloads(page["html"])
+            page["winter"] = True
+            with open(os.path.join(equipment_dir, f"{seo['slug']}.json"), "w", encoding="utf-8") as handle:
+                json.dump(page, handle, ensure_ascii=False)
+            categories.append(seo["slug"])
+        riders_dir = os.path.join(static_dir, "winter-riders")
+        os.makedirs(riders_dir, exist_ok=True)
+        for name in os.listdir(riders_dir):
+            os.remove(os.path.join(riders_dir, name))
+        winter_names = {c["name"] for c in build.COMPETITIONS if build.competition_is_winter(c)}
+        for rider in winter_riders:
+            page = extract(build.build_winter_rider_page(rider, winter_names, winter_riders), f"/winter/riders/{rider['slug']}.html")
+            page["html"] = copy_library_images(page["html"])
+            with open(os.path.join(riders_dir, f"{rider['slug']}.json"), "w", encoding="utf-8") as handle:
+                json.dump(page, handle, ensure_ascii=False)
+            winter_count += 1
     for name, (document, page_path) in static_pages.items():
         with open(os.path.join(static_dir, f"{name}.json"), "w", encoding="utf-8") as handle:
             json.dump(extract(document, page_path), handle, ensure_ascii=False)
-    print(f"static pages: {', '.join(static_pages)} + {len(categories)} equipment categories -> {static_dir}")
+    print(f"static pages: {', '.join(static_pages)} + {len(categories)} equipment categories + {winter_count} winter riders -> {static_dir}")
 
 
 if __name__ == "__main__":

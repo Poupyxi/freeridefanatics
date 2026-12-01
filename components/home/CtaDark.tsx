@@ -20,7 +20,8 @@ export default function CtaDark() {
         <div className="cta-copy">
           <div className="label">RidersFanatics newsletter</div>
           <h2>Race updates. No noise.</h2>
-          <p className="sub">The useful changes from the downhill paddock, sent only when there is something worth sharing.</p>
+          <p className="sub" data-season-scope="summer">The useful changes from the downhill paddock, sent only when there is something worth sharing.</p>
+          <p className="sub" data-season-scope="winter" hidden>The useful changes from ski and snowboard freeride, sent only when there is something worth sharing.</p>
           <ul className="newsletter-benefits" aria-label="Newsletter content">
             <li>Race results</li><li>Pro setup updates</li><li>New equipment</li>
           </ul>

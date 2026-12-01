@@ -40,6 +40,8 @@ export interface RiderView {
   /** Vélo de la team (dossier Drive « Team bike ») quand aucun équipement n'est lié au rider, saison la plus récente d'abord. */
   teamBikes?: { team: string; year: number; label: string; image: ImageSet; logo: { src: string; negative: boolean } | null }[];
   flat: { category: string; label: string }[];
+  /** Fiche ski / snowboard de la prod (HTML de <main>), affichée telle quelle à la place du gabarit VTT. */
+  prodHtml?: string;
   season: number;
   results: { rows: ResultRow[]; competitions: { name: string; count: number }[] };
   related: { slug: string; name: string; team: string | null; points: number }[];

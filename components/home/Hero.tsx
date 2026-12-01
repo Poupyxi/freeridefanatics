@@ -3,7 +3,7 @@ import RandomRider from "@/components/RandomRider";
 
 const TICKER = [["Rider", "Profiles", "/riders"], ["Pro", "Setups", "/#equipment"], ["All", "Standings", "/standings"], ["Check", "Rankings", "/#rankings"], ["Equipment", "Details", "/#equipment"], ["Shop", "the Gear", "/#equipment"]] as const;
 
-export default function Hero({ riderCount, slugs }: { riderCount: number; slugs: string[] }) {
+export default function Hero({ riderCount, slugs, winter }: { riderCount: number; slugs: string[]; winter: { ski: string[]; snowboard: string[]; count: number } }) {
   return (
     <section className="hero home-hero">
       <div className="season-panorama" aria-hidden="true">
@@ -40,10 +40,14 @@ export default function Hero({ riderCount, slugs }: { riderCount: number; slugs:
           </div>
         </div>
         <div className="season-winter-intro" data-season-scope="winter" hidden>
-          <div className="label">Winter · Ski · Snowboard</div>
-          <h1>Freeride lives beyond one season.</h1>
-          <p className="sub">Explore the winter athletes we track: 0 ski riders and 0 snowboard riders. Bike Downhill content stays in Summer.</p>
-          <div className="hero-ctas"><a href="#winter-ski" className="btn btn-solid">Explore ski</a><a href="#winter-snowboard" className="btn">Explore snowboard</a></div>
+          {/* Même accueil hiver que la prod : nombre d'athlètes ski / snowboard et un rider au hasard par discipline. */}
+          <div className="label">Professional freeride · Riders · Equipment · Results</div>
+          <h1>Their <em>exact</em> setup. Your next line.</h1>
+          <p className="sub">Track {winter.count} ski and snowboard athletes, explore their competition results and compare their documented equipment.</p>
+          <div className="hero-ctas">
+            <RandomRider slugs={winter.ski} className="btn btn-solid" label="Random skier" />
+            <RandomRider slugs={winter.snowboard} className="btn" label="Random snowboarder" />
+          </div>
         </div>
       </div>
     </section>

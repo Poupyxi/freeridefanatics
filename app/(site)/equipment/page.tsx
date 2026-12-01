@@ -18,7 +18,7 @@ export function generateMetadata(): Metadata {
 
 export default function EquipmentPage() {
   const page = staticPage("equipment");
-  if (page) return <EquipmentProdPage html={page.html} />;
+  if (page) return <EquipmentProdPage html={page.html} winterHtml={staticPage("equipment-winter")?.html ?? null} />;
   const cats = getCategories();
   const productCount = cats.reduce((s, c) => s + c.products.length, 0);
   return (

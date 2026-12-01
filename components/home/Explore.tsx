@@ -6,10 +6,12 @@ export default function Explore() {
           <h2 id="season-explore-title">Explore</h2>
           <span id="season-appearance-status" role="status" aria-live="polite">Summer</span>
         </div>
-        <div className="season-destinations season-winter-destinations" aria-label="Explore winter disciplines">
-          <article id="winter-ski" className="season-discipline-card"><span>Ski</span><strong>0 riders</strong><small>Dedicated pages coming soon</small></article>
-          <article id="winter-snowboard" className="season-discipline-card"><span>Snowboard</span><strong>0 riders</strong><small>Dedicated pages coming soon</small></article>
-        </div>
+        {/* Liens de la prod : compétitions, riders et équipement ski / snowboard (pages en mode hiver). */}
+        <nav className="season-destinations" aria-label="Explore Ski and Snowboard">
+          <a href="/competitions"><span>Competitions</span><span aria-hidden="true">↗</span></a>
+          <a href="/riders#grid"><span>Riders</span><span aria-hidden="true">↗</span></a>
+          <a href="/equipment"><span>Equipment</span><span aria-hidden="true">↗</span></a>
+        </nav>
       </div>
     </section>
   );

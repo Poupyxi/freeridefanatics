@@ -110,6 +110,72 @@ def copy_library_images(html):
     return LIBRARY_SRC.sub(fix, html)
 
 
+WINTER_PRIMARY = {"Skis", "Ski", "Snowboard"}
+WINTER_SETUP_ORDER = ["Bindings", "Ski Boots", "Snowboard Boots", "Boots", "Avalanche Safety", "Poles"]
+# Lignes vides affichées quand la catégorie n'est pas encore renseignée dans Notion.
+WINTER_EXPECTED = {"ski": ["Bindings", "Ski Boots", "Avalanche Safety", "Poles"],
+                   "snowboard": ["Bindings", "Snowboard Boots", "Avalanche Safety"]}
+WINTER_LABELS = {"Avalanche Safety": "Avalanche safety · Airbag", "Ski Boots": "Ski boots", "Snowboard Boots": "Snowboard boots"}
+FIGURE = re.compile(r'data-equipment-view="(front|back)"><img src="([^"]+)"')
+
+
+def library_views(item):
+    """Front / back photos of a product in the Drive library (winter_primary_equipment of build.py)."""
+    markup = build.winter_primary_equipment({"equipment": [{**item, "category": "Skis" if item.get("category") not in WINTER_PRIMARY else item.get("category")}]}, "/")
+    markup = copy_library_images(markup.replace('src="/assets/img/', 'src="/img/'))
+    return {side: src for side, src in FIGURE.findall(markup)}
+
+
+def winter_setup(rider, winter_riders):
+    """Structured ski / snowboard setup for the Next.js rider page (modèle « vitrine + setup en lignes »)."""
+    pool = build.winter_equipment_riders(winter_riders)
+    equipment = build.winter_equipment_riders([rider])[0]["equipment"]
+    name = rider.get("display_name") or ""
+    sport = "snowboard" if build.rider_has_winter_discipline(rider, "snowboard") and not build.rider_has_winter_discipline(rider, "ski") else "ski"
+    _, _, h1, subtitle = build.winter_rider_seo_metadata(rider, equipment)
+
+    def card(item):
+        parts = [part.strip() for part in (item.get("model_detail") or "").split(";") if part.strip()]
+        raw_model = parts[0] if parts else ""
+        brand = item.get("brand") or ""
+        category = item.get("category") or ""
+        seo = build.WINTER_EQUIPMENT_CATEGORY_SEO.get(category)
+        users, _, _ = build.equipment_usage_stats(item, pool)
+        photo = build.has_equip_photo(category, brand, raw_model, rider.get("slug") or "", name)
+        views = library_views(item)
+        return {
+            "category": category,
+            "label": WINTER_LABELS.get(category) or build.prettify_category(category),
+            "brand": brand,
+            "model": build.equipment_model_without_rider(raw_model, name),
+            "title": " ".join(filter(None, [brand, build.equipment_model_without_rider(raw_model, name)])) or "—",
+            "detail": " · ".join(parts[1:]),
+            "image": f"/img/equipment/{photo}" if photo else views.get("front") or views.get("back"),
+            "front": views.get("front"), "back": views.get("back"),
+            "users": users, "total": len(pool),
+            "href": f"/equipment/{seo['slug']}" if seo else "/equipment",
+            "details": item.get("affiliate_link") or None, "amazon": item.get("amazon_link") or None,
+        }
+
+    primary_item = next((item for item in equipment if item.get("category") in WINTER_PRIMARY), None)
+    primary = card(primary_item) if primary_item else None
+    if primary and not primary["front"] and primary["image"]:
+        primary["front"] = primary["image"]
+    rank = {category: index for index, category in enumerate(WINTER_SETUP_ORDER)}
+    gear = sorted((card(item) for item in equipment if item is not primary_item), key=lambda c: rank.get(c["category"], 99))
+    present = {c["category"] for c in gear}
+    boots = {"Boots", "Ski Boots", "Snowboard Boots"}
+    missing = [WINTER_LABELS.get(c) or c for c in WINTER_EXPECTED[sport]
+               if c not in present and not (c in boots and present & boots)]
+    same = []
+    if primary_item:
+        key = build.equipment_stat_key(primary_item)
+        for other in pool:
+            if other.get("slug") != rider.get("slug") and any(build.equipment_stat_key(e) == key for e in other.get("equipment") or []):
+                same.append({"slug": other["slug"], "name": other.get("display_name") or other["slug"]})
+    return {"sport": sport, "h1": h1, "subtitle": subtitle, "primary": primary, "gear": gear, "missing": missing, "same": same[:6]}
+
+
 def extract(document, page_path):
     """Keep <main> content plus the page title and meta description."""
     main = re.search(r"<main\b[^>]*>(.*)</main>", document, re.S)
@@ -239,6 +305,7 @@ def main():
         for rider in winter_riders:
             page = extract(build.build_winter_rider_page(rider, winter_names, winter_riders), f"/winter/riders/{rider['slug']}.html")
             page["html"] = copy_library_images(page["html"])
+            page["setup"] = winter_setup(rider, winter_riders)
             with open(os.path.join(riders_dir, f"{rider['slug']}.json"), "w", encoding="utf-8") as handle:
                 json.dump(page, handle, ensure_ascii=False)
             winter_count += 1

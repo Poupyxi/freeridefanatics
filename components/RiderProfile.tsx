@@ -9,6 +9,7 @@ import { IS_PREPROD_CLIENT } from "@/lib/site-public";
 import RiderGlassMenu, { type NavEntry } from "./riders/RiderGlassMenu";
 import mobile from "./riders/RiderMobile.module.css";
 import BikeBuild from "./riders/BikeBuild";
+import WinterSetup from "./riders/WinterRider";
 import type { EquipGroupView, RiderView } from "@/lib/data/rider-view";
 
 /** SVG exacts d'EQUIP_GROUP_ICONS (build.py). */
@@ -77,6 +78,7 @@ export default function RiderProfile({ slug }: { slug: string | null }) {
   }
 
   // Rider ski / snowboard : fiche de la prod (build_winter_rider_page), équipement winter compris.
+  if (r.winter) return <WinterSetup r={r} w={r.winter} />;
   if (r.prodHtml) return <WinterRider html={r.prodHtml} />;
 
   const activeComp = competition ?? r.results.competitions[0]?.name ?? null;

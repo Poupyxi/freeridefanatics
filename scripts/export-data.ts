@@ -174,7 +174,8 @@ for (const r of [...riders, ...winterRiders]) {
   // Ski / snowboard : la fiche de la prod (équipement winter, titre et description SEO) quand elle est exportée.
   const winterPage = discipline === "bike" ? null : staticPage(`winter-riders/${r.slug}`);
   if (winterPage) {
-    view.prodHtml = winterPage.html;
+    // Nouveau gabarit (vitrine + setup en lignes) quand l'export fournit le setup structuré, sinon le HTML de la prod.
+    if (winterPage.setup) view.winter = winterPage.setup; else view.prodHtml = winterPage.html;
     view.seo.title = winterPage.title.replace(/\s*\|\s*RidersFanatics\s*$/, "") || view.seo.title;
     view.seo.description = winterPage.description || view.seo.description;
     diag.winterPages++;

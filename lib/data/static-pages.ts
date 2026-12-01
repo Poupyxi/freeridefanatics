@@ -2,7 +2,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 
-export type StaticPage = { title: string; description: string; html: string };
+export type StaticPage = { title: string; description: string; html: string; setup?: import("./rider-view").WinterSetupView };
 
 const DIR = path.join(process.cwd(), "data/notion/static-pages");
 

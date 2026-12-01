@@ -68,6 +68,10 @@ const winterField = {
 
 
 // Diagnostic publié dans le log de déploiement : teams et vélos de team trouvés.
+// Titres et descriptions Google des fiches VTT de la prod (pipeline : static-pages/rider-seo.json).
+const riderSeo: Record<string, { title: string; description: string }> = (() => {
+  try { return JSON.parse(fs.readFileSync(path.join(process.cwd(), "data/notion/static-pages/rider-seo.json"), "utf8")); } catch { return {}; }
+})();
 const diag = { winterPages: 0, riders: 0, withTeam: 0, withHistory: 0, noEquipment: 0, noEquipmentWithTeam: 0, teamBike: 0, unmatched: new Set<string>(), noLogo: new Set<string>() };
 
 for (const r of [...riders, ...winterRiders]) {
@@ -172,6 +176,13 @@ for (const r of [...riders, ...winterRiders]) {
     },
   };
   // Ski / snowboard : la fiche de la prod (équipement winter, titre et description SEO) quand elle est exportée.
+  const prodSeo = discipline === "bike" ? riderSeo[r.slug] : undefined;
+  if (prodSeo?.title) {
+    const suffixed = /\s*\|\s*RidersFanatics\s*$/.test(prodSeo.title);
+    view.seo.title = prodSeo.title.replace(/\s*\|\s*RidersFanatics\s*$/, "");
+    view.seo.absolute = !suffixed;
+    if (prodSeo.description) view.seo.description = prodSeo.description;
+  }
   const winterPage = discipline === "bike" ? null : staticPage(`winter-riders/${r.slug}`);
   if (winterPage) {
     // Nouveau gabarit (vitrine + setup en lignes) quand l'export fournit le setup structuré, sinon le HTML de la prod.

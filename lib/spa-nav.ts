@@ -2,6 +2,7 @@
 import type { MouseEvent } from "react";
 import { useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
+import { usePathname } from "next/navigation";
 import { fetchJson } from "./use-json";
 
 /**
@@ -19,7 +20,12 @@ function subscribe(cb: () => void) {
 }
 
 /** Chemin courant (null côté serveur : la vue initiale est alors celle de la coquille). */
-export const usePath = (): string | null => useSyncExternalStore(subscribe, () => location.pathname, () => null);
+export const usePath = (): string | null => {
+  // Un <Link> Next (en-tête : Riders, Competitions…) change l'URL sans popstate ni go() : usePathname
+  // force alors un nouveau rendu, qui relit location.pathname. Sans lui, la fiche rider restait affichée.
+  usePathname();
+  return useSyncExternalStore(subscribe, () => location.pathname, () => null);
+};
 
 export function go(url: string) {
   const run = () => { history.pushState(null, "", url); listeners.forEach((l) => l()); window.scrollTo(0, 0); };

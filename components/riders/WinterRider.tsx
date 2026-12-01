@@ -140,7 +140,8 @@ export default function WinterRider({ r, w }: { r: RiderView; w: WinterSetupView
           </section>
         ) : <p className={s.empty}>No public equipment spec on file yet for this rider.</p>}
 
-        <section className={s.setup} id="equipment-setup" aria-labelledby="winter-setup-title">
+        {/* Rien d'autre que le ski / la planche dans Notion : pas de section vide. */}
+        {w.gear.length > 0 && <section className={s.setup} id="equipment-setup" aria-labelledby="winter-setup-title">
           <div className={s.sectionHead}>
             <div><div className={s.eyebrow}>Setup, layer by layer</div><h2 id="winter-setup-title">The rest of the kit</h2></div>
             <a className={s.seeAll} href="/equipment" onClick={spaClick("/equipment")}>All winter equipment →</a>
@@ -154,9 +155,9 @@ export default function WinterRider({ r, w }: { r: RiderView; w: WinterSetupView
               </article>
             ))}
           </div>
-        </section>
+        </section>}
 
-        <div className={s.bottom}>
+        {p && w.same.length > 0 && <div className={s.bottom}>
           {p && w.same.length > 0 && (
             <section className={s.same} aria-label={`Also on the ${p.title}`}>
               <div className={s.eyebrow}>Also on the {p.title}</div>
@@ -170,15 +171,7 @@ export default function WinterRider({ r, w }: { r: RiderView; w: WinterSetupView
               </div>
             </section>
           )}
-          {r.related.length > 0 && (
-            <section className={s.related} aria-labelledby="related-riders-title">
-              <div className={s.eyebrow} id="related-riders-title">Related winter athletes</div>
-              <div className={s.relatedList}>
-                {r.related.map((x) => <a key={x.slug} href={`/riders/${x.slug}`} onClick={spaClick(`/riders/${x.slug}`)} {...warm(`/data/riders/${x.slug}.json`)}><strong>{x.name}</strong><span>{x.team ?? "Independent"} · {x.points} pts</span></a>)}
-              </div>
-            </section>
-          )}
-        </div>
+        </div>}
 
         <section className={s.results} id="results" aria-labelledby="winter-results-title">
           <div className={s.sectionHead}><div><div className={s.eyebrow}>Season {r.season}</div><h2 id="winter-results-title">Results</h2></div></div>

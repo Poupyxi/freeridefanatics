@@ -32,6 +32,10 @@ export default function CompetitionsApp({ initial }: { initial: "hub" | "detail"
   const path = usePath();
   const view: View = path === null ? (initial === "hub" ? { kind: "hub" } : { kind: "detail", id: null, tab: "overview" }) : parse(path);
   const id = view.kind === "detail" ? view.id : null;
+  // Coquille HTML (competition.php) : pas de « Competition not found » avant que le client ait lu l'URL.
+  const [mounted, setMounted] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- marque la fin de l'hydratation
+  useEffect(() => setMounted(true), []);
   useBodyClass(view.kind === "hub" ? "competitions-page" : view.tab === "standings" ? "competition-standings-page" : view.tab === "riders" ? "competition-riders-page" : view.tab === "round" ? "competition-round-page" : "competition-detail-page");
 
   const [inline, setInline] = useState<CompetitionView | null>(null);
@@ -68,7 +72,7 @@ export default function CompetitionsApp({ initial }: { initial: "hub" | "detail"
 
   if (view.kind === "hub") return <Suspense fallback={null}><Hub /></Suspense>;
   if (!c) {
-    const missing = id === null || fetched.status === "missing";
+    const missing = (mounted && id === null) || fetched.status === "missing";
     return (
       <div className="section" style={{ minHeight: "60vh" }}>
         <div className="wrap">{missing ? <><h1>Competition not found</h1><p style={{ marginTop: 16 }}><a className="btn btn-solid" href="/competitions">All competitions</a></p></> : <div aria-busy="true" aria-label="Loading" style={{ minHeight: "50vh" }} />}</div>

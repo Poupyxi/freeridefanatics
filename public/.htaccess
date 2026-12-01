@@ -62,6 +62,9 @@ RewriteRule ^competitions/([a-z0-9]+(?:-[a-z0-9]+)*)/rounds/([a-z0-9]+(?:-[a-z0-
 RewriteRule ^_rf\.php$ - [R=404,L]
 # Dynamic sitemap (riders come from data/riders/index.json).
 RewriteRule ^sitemap\.xml$ /sitemap.php [L]
+# Equipment category with no product left in Notion (page not generated): back to the directory.
+RewriteCond %{REQUEST_FILENAME}.html !-f
+RewriteRule ^equipment/[a-z0-9-]+$ https://ridersfanatics.com/equipment [R=302,L,NE]
 # Serve /path from /path.html
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME}.html -f

@@ -37,6 +37,14 @@ RewriteRule ^riders(?:\.html)?$ https://ridersfanatics.com/riders?filter=men [R=
 RewriteCond %{QUERY_STRING} (^|&)filter=Women(?:\+|%20)Elite(?:&|$) [NC]
 RewriteRule ^riders(?:\.html)?$ https://ridersfanatics.com/riders?filter=women [R=301,L,NE,QSD]
 
+# Former /winter/... section (ski, snowboard): Next serves winter riders, equipment
+# and competitions on the same routes as summer, so send each indexed URL there.
+RewriteRule ^winter/?(?:index\.html)?$ https://ridersfanatics.com/ [R=301,L,NE]
+RewriteRule ^winter/(riders|equipment|competitions)(?:\.html)?$ https://ridersfanatics.com/$1 [R=301,L,NE]
+RewriteRule ^winter/(riders|equipment|competitions)/(.+?)(?:\.html)?$ https://ridersfanatics.com/$1/$2 [R=301,L,NE]
+# Advertising page is not part of the Next.js site: the contact page takes those requests.
+RewriteRule ^advertise(?:\.html)?$ https://ridersfanatics.com/contact [R=301,L,NE]
+
 # --- Next.js static export: clean URLs -------------------------------------
 # Old *.html URLs -> 301 to the clean URL (404.html excluded).
 RewriteCond %{THE_REQUEST} \s/+(?!404\.html)([^?\s]+?)\.html[\s?]

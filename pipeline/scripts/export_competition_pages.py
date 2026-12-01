@@ -302,13 +302,23 @@ def main():
         for name in os.listdir(riders_dir):
             os.remove(os.path.join(riders_dir, name))
         winter_names = {c["name"] for c in build.COMPETITIONS if build.competition_is_winter(c)}
+        setups = []
         for rider in winter_riders:
             page = extract(build.build_winter_rider_page(rider, winter_names, winter_riders), f"/winter/riders/{rider['slug']}.html")
             page["html"] = copy_library_images(page["html"])
             page["setup"] = winter_setup(rider, winter_riders)
+            setups.append((rider.get("display_name") or rider["slug"], page["setup"]))
             with open(os.path.join(riders_dir, f"{rider['slug']}.json"), "w", encoding="utf-8") as handle:
                 json.dump(page, handle, ensure_ascii=False)
             winter_count += 1
+    if winter_riders:
+        # Diagnostic du journal de déploiement : quels riders winter ont leur matériel (et sa photo).
+        primary = [n for n, w in setups if w["primary"]]
+        photo = [n for n, w in setups if w["primary"] and w["primary"]["front"]]
+        gear = [n for n, w in setups if w["gear"]]
+        print(f"winter setups: {len(primary)}/{len(setups)} riders avec ski ou planche, {len(photo)} avec photo, {len(gear)} avec autre matériel")
+        print("winter sans équipement: " + (", ".join(sorted(n for n, w in setups if not w["primary"])) or "aucun"))
+        print("winter sans photo du ski ou de la planche: " + (", ".join(sorted(set(primary) - set(photo))) or "aucun"))
     for name, (document, page_path) in static_pages.items():
         with open(os.path.join(static_dir, f"{name}.json"), "w", encoding="utf-8") as handle:
             json.dump(extract(document, page_path), handle, ensure_ascii=False)

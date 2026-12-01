@@ -132,7 +132,7 @@ export default function WinterRider({ r, w }: { r: RiderView; w: WinterSetupView
               <a className={s.btnLine} href={p.href} onClick={spaClick(p.href)}>Compare</a>
             </div>
           </section>
-        ) : <p className={s.empty}>No public equipment spec on file yet for this rider.</p>}
+        ) : w.gear.length === 0 && <p className={s.empty}>No public equipment spec on file yet for this rider.</p>}
 
         {/* Rien d'autre que le ski / la planche dans Notion : pas de section vide. */}
         {w.gear.length > 0 && <section className={s.setup} id="equipment-setup" aria-labelledby="winter-setup-title">

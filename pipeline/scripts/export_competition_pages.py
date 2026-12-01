@@ -126,6 +126,42 @@ def library_views(item):
     return {side: src for side, src in FIGURE.findall(markup)}
 
 
+def upright(src):
+    """Hero copy of a ski / snowboard photo: empty margins cropped, laid flat photos stood up.
+
+    Drive photos often have wide white or transparent margins, or show the ski lying down;
+    once scaled to the hero height the product then looks tiny."""
+    if not src:
+        return src
+    try:
+        from PIL import Image, ImageChops
+    except ImportError:
+        return src
+    folder = os.path.join(ROOT, "assets", "img", "winter-equipment")
+    name = src.rsplit("/", 1)[-1]
+    stem, _ = os.path.splitext(name)
+    target = f"{stem}-hero.png"
+    try:
+        with Image.open(os.path.join(folder, name)) as image:
+            image = image.convert("RGBA")
+            alpha = image.getchannel("A")
+            box = alpha.point(lambda v: 255 if v > 16 else 0).getbbox()
+            if box is None or box == (0, 0, image.width, image.height):
+                # Fond opaque : on retire les marges proches du blanc.
+                background = Image.new("RGB", image.size, (255, 255, 255))
+                difference = ImageChops.difference(image.convert("RGB"), background).convert("L")
+                box = difference.point(lambda v: 255 if v > 24 else 0).getbbox() or box
+            if box:
+                image = image.crop(box)
+            if image.width > image.height * 1.2:
+                image = image.rotate(90, expand=True)
+            image.thumbnail((900, 1600))
+            image.save(os.path.join(folder, target), optimize=True)
+    except OSError:
+        return src
+    return f"/img/winter-equipment/{target}"
+
+
 def winter_setup(rider, winter_riders):
     """Structured ski / snowboard setup for the Next.js rider page (modèle « vitrine + setup en lignes »)."""
     pool = build.winter_equipment_riders(winter_riders)
@@ -161,6 +197,8 @@ def winter_setup(rider, winter_riders):
     primary = card(primary_item) if primary_item else None
     if primary and not primary["front"] and primary["image"]:
         primary["front"] = primary["image"]
+    if primary:
+        primary["front"], primary["back"] = upright(primary["front"]), upright(primary["back"])
     rank = {category: index for index, category in enumerate(WINTER_SETUP_ORDER)}
     gear = sorted((card(item) for item in equipment if item is not primary_item), key=lambda c: rank.get(c["category"], 99))
     present = {c["category"] for c in gear}

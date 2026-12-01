@@ -53,6 +53,10 @@ const anchorOf = (v: string) => v.toLowerCase().trim().replace(/&/g, "and").repl
 export default function RiderProfile({ slug }: { slug: string | null }) {
   const [inline, setInline] = useState<RiderView | null>(null);
   const [competition, setCompetition] = useState<string | null>(null);
+  // Coquille HTML (rider.php) : pas de « Rider not found » avant que le client ait lu l'URL.
+  const [mounted, setMounted] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- marque la fin de l'hydratation
+  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     try {
@@ -67,7 +71,7 @@ export default function RiderProfile({ slug }: { slug: string | null }) {
   const r = inline && inline.slug === slug ? inline : fetched.status === "ready" && fetched.data.slug === slug ? fetched.data : null;
 
   if (!r) {
-    const notFound = slug === null || fetched.status === "missing";
+    const notFound = (mounted && slug === null) || fetched.status === "missing";
     return (
       <div className="section" style={{ paddingTop: 18, minHeight: "60vh" }}>
         <div className="wrap">

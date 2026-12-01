@@ -41,7 +41,7 @@ export default function RidersApp({ initial }: { initial: "list" | "profile" }) 
     if (view.kind === "list") applyMeta(LIST_META);
     else if (loaded.status === "ready" && loaded.data.slug === slug) {
       const s = loaded.data.seo;
-      applyMeta({ title: `${s.title} | RidersFanatics`, description: s.description, canonical: `/riders/${loaded.data.slug}`, image: s.image });
+      applyMeta({ title: s.absolute ? s.title : `${s.title} | RidersFanatics`, description: s.description, canonical: `/riders/${loaded.data.slug}`, image: s.image });
     }
   }, [view.kind, slug, loaded]);
 

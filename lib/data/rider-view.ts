@@ -47,7 +47,8 @@ export interface RiderView {
   season: number;
   results: { rows: ResultRow[]; competitions: { name: string; count: number }[] };
   related: { slug: string; name: string; team: string | null; points: number }[];
-  seo: { title: string; description: string; image: string; ld: Record<string, unknown> };
+  /** absolute : titre complet de la prod, sans le suffixe « | RidersFanatics ». */
+  seo: { title: string; description: string; image: string; ld: Record<string, unknown>; absolute?: boolean };
 }
 
 /** Ligne de /data/riders/index.json : de quoi afficher la grille et filtrer sans charger chaque fiche. */

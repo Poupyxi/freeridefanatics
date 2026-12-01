@@ -359,6 +359,25 @@ def main():
         print("winter sans équipement: " + (", ".join(sorted(n for n, w in setups if not w["primary"] and not w["gear"])) or "aucun"))
         print("winter sans ski ni planche mais avec autre matériel: " + (", ".join(sorted(gear_only)) or "aucun"))
         print("winter sans photo du ski ou de la planche: " + (", ".join(sorted(set(primary) - set(photo))) or "aucun"))
+    # Titres et descriptions Google des fiches riders VTT de la prod (rider_seo_metadata), repris tels quels.
+    rider_seo = {}
+    for rider in riders:
+        equipment = rider.get("equipment") or []
+        history = rider.get("competition_history") or []
+        category_rank = build.rider_editorial(rider, riders)[0]
+        highlight_parts = []
+        for wanted in ("Frame", "Fork", "RearShock"):
+            item = next((e for e in equipment if e.get("category") == wanted), None)
+            if not item:
+                continue
+            details = [p.strip() for p in (item.get("model_detail") or "").split(";") if p.strip()]
+            product = " ".join([item.get("brand") or "", build.equipment_model_without_rider(details[0] if details else "", rider["display_name"])]).strip()
+            if product:
+                highlight_parts.append(product)
+        title, description = build.rider_seo_metadata(rider, equipment, history, category_rank, highlight_parts)
+        rider_seo[rider["slug"]] = {"title": title, "description": description}
+    with open(os.path.join(static_dir, "rider-seo.json"), "w", encoding="utf-8") as handle:
+        json.dump(rider_seo, handle, ensure_ascii=False)
     for name, (document, page_path) in static_pages.items():
         with open(os.path.join(static_dir, f"{name}.json"), "w", encoding="utf-8") as handle:
             json.dump(extract(document, page_path), handle, ensure_ascii=False)

@@ -27,7 +27,7 @@ rf_cache_headers($json . (is_file($shell) ? (string) filemtime($shell) : ''));
 
 $image = (string) ($rider['seo']['image'] ?? '/img/og-default.png');
 echo rf_render($shell, [
-    '__RF_TITLE__' => $rider['seo']['title'] . ' | RidersFanatics',
+    '__RF_TITLE__' => $rider['seo']['title'] . (empty($rider['seo']['absolute']) ? ' | RidersFanatics' : ''),
     '__RF_DESCRIPTION__' => $rider['seo']['description'],
     '__RF_IMAGE__' => preg_match('#^https?://#', $image) ? $image : rf_site() . $image,
     '__RF_SLUG__' => $slug,

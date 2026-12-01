@@ -25,7 +25,6 @@ function Showcase({ r, w }: { r: RiderView; w: WinterSetupView }) {
   const [view, setView] = useState<"pair" | "front" | "back">("pair");
   const sides: ("front" | "back")[] = !p ? [] : both ? (view === "pair" ? ["front", "back"] : [view]) : ["front"];
   const sportLabel = w.sport === "snowboard" ? "Freeride snowboard" : "Freeride ski";
-  const documented = (p ? 1 : 0) + w.gear.length;
   const [first, ...rest] = w.h1.split(" – ");
 
   return (
@@ -46,11 +45,6 @@ function Showcase({ r, w }: { r: RiderView; w: WinterSetupView }) {
             {r.instagram && <div><dt>Instagram</dt><dd><a href={r.instagram.url} target="_blank" rel="noopener">{r.instagram.handle}</a></dd></div>}
             {r.team && <div><dt>Team</dt><dd>{r.team}</dd></div>}
           </dl>
-          <div className={s.stats}>
-            <div><strong>{r.points}</strong><span>Points {r.season}</span></div>
-            <div><strong>{r.results.rows.length}</strong><span>Results tracked</span></div>
-            <div><strong>{documented} / {documented + w.missing.length}</strong><span>Kit documented</span></div>
-          </div>
           {r.achievements.length > 0 && (
             <ul className={s.palmares}>
               {r.achievements.flatMap((g) => (g.items.length ? g.items.map((it) => `${g.label} · ${it}`) : [g.label])).slice(0, 4).map((x, i) => <li key={i}>{x}</li>)}

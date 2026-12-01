@@ -42,6 +42,8 @@ export interface RiderView {
   flat: { category: string; label: string }[];
   /** Fiche ski / snowboard de la prod (HTML de <main>), affichée telle quelle à la place du gabarit VTT. */
   prodHtml?: string;
+  /** Setup ski / snowboard structuré (export_competition_pages.py) : vitrine du ski puis une ligne par équipement. */
+  winter?: WinterSetupView;
   season: number;
   results: { rows: ResultRow[]; competitions: { name: string; count: number }[] };
   related: { slug: string; name: string; team: string | null; points: number }[];
@@ -57,3 +59,14 @@ export interface RiderIndexRow {
   gender: "men" | "women"; category: string; points: number; photo: ImageSet | null; initials: string;
 }
 export interface RiderIndex { generatedAt: string; riders: RiderIndexRow[] }
+
+export type WinterGearView = {
+  category: string; label: string; brand: string; model: string; title: string; detail: string;
+  image: string | null; front: string | null; back: string | null;
+  users: number; total: number; href: string; details: string | null; amazon: string | null;
+};
+export type WinterSetupView = {
+  sport: "ski" | "snowboard"; h1: string; subtitle: string;
+  primary: WinterGearView | null; gear: WinterGearView[]; missing: string[];
+  same: { slug: string; name: string }[];
+};

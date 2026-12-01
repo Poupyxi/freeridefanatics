@@ -39,9 +39,10 @@ RewriteRule ^riders(?:\.html)?$ https://ridersfanatics.com/riders?filter=women [
 
 # Former /winter/... section (ski, snowboard): Next serves winter riders, equipment
 # and competitions on the same routes as summer, so send each indexed URL there.
-RewriteRule ^winter/?(?:index\.html)?$ https://ridersfanatics.com/ [R=301,L,NE]
-RewriteRule ^winter/(riders|equipment|competitions)(?:\.html)?$ https://ridersfanatics.com/$1 [R=301,L,NE]
-RewriteRule ^winter/(riders|equipment|competitions)/(.+?)(?:\.html)?$ https://ridersfanatics.com/$1/$2 [R=301,L,NE]
+# ?season=winter switches the site to winter mode on arrival (SeasonSwitch), then leaves the URL.
+RewriteRule ^winter/?(?:index\.html)?$ https://ridersfanatics.com/?season=winter [R=301,L,NE]
+RewriteRule ^winter/(riders|equipment|competitions)(?:\.html)?$ https://ridersfanatics.com/$1?season=winter [R=301,L,NE]
+RewriteRule ^winter/(riders|equipment|competitions)/(.+?)(?:\.html)?$ https://ridersfanatics.com/$1/$2?season=winter [R=301,L,NE]
 # Advertising page is not part of the Next.js site: the contact page takes those requests.
 RewriteRule ^advertise(?:\.html)?$ https://ridersfanatics.com/contact [R=301,L,NE]
 

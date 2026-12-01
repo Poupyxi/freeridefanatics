@@ -1,10 +1,11 @@
 "use client";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { applyMeta, usePath } from "@/lib/spa-nav";
+import { applyMeta, pinMeta, usePath } from "@/lib/spa-nav";
 import { useJson } from "@/lib/use-json";
 import { useBodyClass } from "@/lib/body-class";
 import type { CompetitionView } from "@/lib/data/competition-view";
 import Hub from "./Hub";
+import { useSeason } from "@/components/SeasonSwitch";
 import Overview from "./Overview";
 import CleanStandings from "./CleanStandings";
 import Round from "./Round";
@@ -12,6 +13,8 @@ import ProdPage from "./ProdPage";
 
 type View = { kind: "hub" } | { kind: "detail"; id: string | null; tab: "overview" | "standings" | "riders" | "round"; round?: string };
 
+// Titre de /winter/competitions.html de la prod, pour l'accueil des compétitions en mode hiver.
+const WINTER_HUB_META = { title: "Ski & Snowboard Competitions | Riders, Standings & Equipment | RidersFanatics", description: "Choose a competition tracked by RidersFanatics and explore its riders, standings, results and race equipment.", canonical: "/competitions" };
 const HUB_META = { title: "Competitions | Riders, Standings & Equipment | RidersFanatics", description: "Choose a competition tracked by RidersFanatics and explore its riders, standings, results and race equipment.", canonical: "/competitions" };
 
 function parse(path: string): View {
@@ -57,17 +60,25 @@ export default function CompetitionsApp({ initial }: { initial: "hub" | "detail"
   const fetched = useJson<CompetitionView>(id && !useInline ? `/data/competitions/${id}.json` : null);
   const c = useInline ? inline : fetched.status === "ready" && fetched.data.id === id ? fetched.data : null;
 
+  // Accueil des compétitions : titre de la saison affichée (la bascule hiver change aussi le titre de l'onglet).
+  const winter = useSeason() === "winter";
+  useEffect(() => {
+    if (view.kind !== "hub") return;
+    if (!winter) { applyMeta(HUB_META); return; }
+    return pinMeta(WINTER_HUB_META);
+  }, [winter, view.kind]);
+
   const first = useRef(true);
   const tab = view.kind === "detail" ? view.tab : null;
   const roundSlug = view.kind === "detail" ? view.round : undefined;
   useEffect(() => {
     if (first.current) { first.current = false; return; }
-    if (view.kind === "hub") { applyMeta(HUB_META); return; }
+    if (view.kind === "hub") return; // titre de l'accueil : effet ci-dessous
     if (!c) return;
     const key = tab === "round" ? `round:${roundSlug}` : tab!;
     const seo = c.seo[key];
     const canonical = `/competitions/${c.id}${tab === "round" ? `/rounds/${roundSlug}` : tab === "overview" ? "" : `/${tab}`}`;
-    if (seo) applyMeta({ title: `${seo.title} | RidersFanatics`, description: seo.description, canonical });
+    if (seo) applyMeta({ title: seo.absolute ? seo.title : `${seo.title} | RidersFanatics`, description: seo.description, canonical });
   }, [view.kind, tab, roundSlug, c]);
 
   if (view.kind === "hub") return <Suspense fallback={null}><Hub /></Suspense>;

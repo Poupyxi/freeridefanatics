@@ -49,7 +49,7 @@ $shell = __DIR__ . '/competitions/template.html';
 rf_cache_headers($json . $key . (is_file($shell) ? (string) filemtime($shell) : ''));
 
 echo rf_render($shell, [
-    '__RF_TITLE__' => $seo['title'] . ' | RidersFanatics',
+    '__RF_TITLE__' => $seo['title'] . (empty($seo['absolute']) ? ' | RidersFanatics' : ''),
     '__RF_DESCRIPTION__' => $seo['description'],
     '__RF_IMAGE__' => rf_site() . '/img/og-default.png',
     '__RF_PATH__' => $path,

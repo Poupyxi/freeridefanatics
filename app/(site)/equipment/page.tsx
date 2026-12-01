@@ -18,7 +18,10 @@ export function generateMetadata(): Metadata {
 
 export default function EquipmentPage() {
   const page = staticPage("equipment");
-  if (page) return <EquipmentProdPage html={page.html} winterHtml={staticPage("equipment-winter")?.html ?? null} />;
+  if (page) {
+    const winter = staticPage("equipment-winter");
+    return <EquipmentProdPage html={page.html} winterHtml={winter?.html ?? null} metas={winter ? { summer: { title: page.title, description: page.description }, winter: { title: winter.title, description: winter.description } } : undefined} />;
+  }
   const cats = getCategories();
   const productCount = cats.reduce((s, c) => s + c.products.length, 0);
   return (

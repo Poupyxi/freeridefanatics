@@ -47,6 +47,18 @@ export const warm = (jsonUrl: string) => ({
 });
 
 /** Met à jour titre et balises de partage après une navigation interne (le HTML initial est déjà correct). */
+/**
+ * Comme applyMeta, mais garde le titre et la description tant que la vue reste affichée : le routeur Next
+ * réécrit la balise <title> de la page (après l'hydratation ou un changement d'URL) par-dessus document.title.
+ * Renvoie la fonction de nettoyage de l'effet.
+ */
+export function pinMeta(m: { title: string; description: string; canonical: string; image?: string }) {
+  applyMeta(m);
+  const observer = new MutationObserver(() => { if (document.title !== m.title) applyMeta(m); });
+  observer.observe(document.head, { subtree: true, childList: true, characterData: true });
+  return () => observer.disconnect();
+}
+
 export function applyMeta(m: { title: string; description: string; canonical: string; image?: string }) {
   document.title = m.title;
   const set = (sel: string, attr: string, value: string) => { document.querySelector(sel)?.setAttribute(attr, value); };

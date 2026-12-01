@@ -352,10 +352,12 @@ def main():
     if winter_riders:
         # Diagnostic du journal de déploiement : quels riders winter ont leur matériel (et sa photo).
         primary = [n for n, w in setups if w["primary"]]
+        gear_only = [n for n, w in setups if not w["primary"] and w["gear"]]
         photo = [n for n, w in setups if w["primary"] and w["primary"]["front"]]
         gear = [n for n, w in setups if w["gear"]]
         print(f"winter setups: {len(primary)}/{len(setups)} riders avec ski ou planche, {len(photo)} avec photo, {len(gear)} avec autre matériel")
-        print("winter sans équipement: " + (", ".join(sorted(n for n, w in setups if not w["primary"])) or "aucun"))
+        print("winter sans équipement: " + (", ".join(sorted(n for n, w in setups if not w["primary"] and not w["gear"])) or "aucun"))
+        print("winter sans ski ni planche mais avec autre matériel: " + (", ".join(sorted(gear_only)) or "aucun"))
         print("winter sans photo du ski ou de la planche: " + (", ".join(sorted(set(primary) - set(photo))) or "aucun"))
     for name, (document, page_path) in static_pages.items():
         with open(os.path.join(static_dir, f"{name}.json"), "w", encoding="utf-8") as handle:

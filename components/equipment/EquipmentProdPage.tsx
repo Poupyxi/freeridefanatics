@@ -4,18 +4,27 @@ import { useBodyClass } from "@/lib/body-class";
 import { toggleCompare, useCompare, type CompareItem } from "@/lib/compare-store";
 import { compareMessage } from "@/components/compare/CompareTray";
 import { useSeason } from "@/components/SeasonSwitch";
+import { applyMeta, pinMeta } from "@/lib/spa-nav";
+
+type Meta = { title: string; description: string };
 
 /**
  * Page Equipment de la prod (annuaire ou catégorie, build.py), exportée par
  * pipeline/scripts/export_competition_pages.py. Ce composant rebranche les boutons
  * « Compare » (data-compare-product) sur la sélection du comparateur.
  */
-export default function EquipmentProdPage({ html: summerHtml, winterHtml }: { html: string; winterHtml?: string | null }) {
+export default function EquipmentProdPage({ html: summerHtml, winterHtml, metas }: { html: string; winterHtml?: string | null; metas?: { summer: Meta; winter: Meta } }) {
   useBodyClass("equipment-page");
   // Annuaire : version ski / snowboard de la prod (/winter/equipment) quand la bascule est sur l'hiver.
   const season = useSeason();
   const html = season === "winter" && winterHtml ? winterHtml : summerHtml;
   const root = useRef<HTMLDivElement>(null);
+  // Annuaire : titre de la prod de la saison affichée (/equipment.html ou /winter/equipment.html).
+  useEffect(() => {
+    if (!metas) return;
+    if (season !== "winter") { applyMeta({ ...metas.summer, canonical: "/equipment" }); return; }
+    return pinMeta({ ...metas.winter, canonical: "/equipment" });
+  }, [season, metas]);
   const selection = useCompare();
 
   useEffect(() => {

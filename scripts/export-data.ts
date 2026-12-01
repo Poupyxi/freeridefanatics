@@ -306,7 +306,7 @@ for (const c of competitions) {
   const prod = prodPages(c.id);
   if (prod) {
     view.pages = prod.pages;
-    const seo = (x: ProdPage) => ({ title: x.title.replace(/\s*\|\s*RidersFanatics\s*$/, ""), description: x.description });
+    const seo = (x: ProdPage) => ({ title: x.title.replace(/\s*\|\s*RidersFanatics\s*$/, ""), description: x.description, absolute: !/\|\s*RidersFanatics\s*$/.test(x.title) });
     view.seo = {
       ...view.seo,
       overview: seo(prod.pages.season),

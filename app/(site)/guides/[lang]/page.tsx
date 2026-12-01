@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: PageProps<"/guides/[lang]">):
   const g = guides.langs[lang as Lang];
   if (!g) return {};
   return {
-    title: g.title, description: g.meta,
+    title: (guides.seoTitles as Record<string, string>)[lang] ?? g.title, description: g.meta,
     alternates: {
       canonical: `/guides/${lang}`,
       languages: { ...Object.fromEntries(guides.order.map((l) => [hreflang(l), `/guides/${l}`])), "x-default": "/guides/en" },

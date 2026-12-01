@@ -19,7 +19,8 @@ export interface CompetitionView {
   pagesPartial?: boolean;
   pages?: { season: ProdPage; riders: ProdPage; standings?: ProdPage; rounds: Record<string, ProdPage>; roundOrder: string[] };
   /** Métadonnées par vue, injectées par competition.php : clés "overview", "standings", "round:<slug>". */
-  seo: Record<string, { title: string; description: string }>;
+  /** absolute : titre complet de la prod, sans le suffixe « | RidersFanatics ». */
+  seo: Record<string, { title: string; description: string; absolute?: boolean }>;
 }
 export interface ProdPage { title: string; description: string; html: string }
 export interface Leader { slug: string; name: string; points: number }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import ContactForm from "@/components/ContactForm";
 import { CONTACT_EMAIL } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Contact", description: "Send a correction, a source or a partnership request to RidersFanatics.", alternates: { canonical: "/contact" } };
+export const metadata: Metadata = { title: { absolute: "Contact RidersFanatics | Rider & Equipment Database" }, description: "Contact RidersFanatics to report a correction, share a reliable source, discuss equipment data or ask a partnership question.", alternates: { canonical: "/contact" } };
 
 export default function ContactPage() {
   return (

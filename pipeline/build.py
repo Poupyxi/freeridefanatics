@@ -170,6 +170,8 @@ WINTER_EQUIP_GROUP_MAP = {
     "Boots": "Boots", "Poles": "Accessories", "Avalanche Safety": "Safety",
 }
 WINTER_EQUIP_GROUP_ORDER = ["Skis & Snowboards", "Bindings", "Boots", "Accessories", "Safety"]
+# Winter equipment directory: skis first, then snowboards, then bindings, the rest after.
+WINTER_DIRECTORY_CATEGORY_ORDER = ["Skis", "Snowboard", "Bindings", "Ski Boots", "Snowboard Boots", "Boots", "Poles", "Avalanche Safety"]
 
 EQUIP_GROUP_ICONS = {
     "Chassis": '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 24 L16 8 L26 24 L16 20 Z"/><circle cx="6" cy="24" r="3"/><circle cx="26" cy="24" r="3"/></svg>',
@@ -4478,6 +4480,9 @@ EQUIPMENT_CATEGORY_PLURALS = {
     "Disk": "Brake Rotors", "GRIP": "Grips", "Stem": "Stems",
     "Hub": "Hubs", "Spacer": "Spacers",
     "Shifter": "Shifters", "BrakeCaliper": "Brake Calipers",
+    "Skis": "Skis", "Snowboard": "Snowboards", "Bindings": "Bindings",
+    "Ski Boots": "Ski Boots", "Snowboard Boots": "Snowboard Boots", "Boots": "Boots",
+    "Poles": "Poles", "Avalanche Safety": "Avalanche Safety",
 }
 
 DIRECTORY_GROUP_MAP = {
@@ -4638,7 +4643,8 @@ def equipment_hero_visual(by_cat, asset_prefix=""):
 def build_equipment_directory(riders, winter=False):
     prefix = "../" if winter else ""
     by_cat = collect_equipment(riders)
-    categories = [c for c in CAROUSEL_CATEGORY_ORDER if c in by_cat]
+    order = WINTER_DIRECTORY_CATEGORY_ORDER if winter else CAROUSEL_CATEGORY_ORDER
+    categories = [c for c in order if c in by_cat]
     categories += sorted(c for c in by_cat if c not in categories)
     category_sections = []
     for category in categories:

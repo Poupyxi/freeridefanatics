@@ -230,7 +230,8 @@ jobs:
           lftp -u "$OVH_SFTP_USER,$OVH_SFTP_PASSWORD" "sftp://$OVH_SFTP_HOST:$OVH_SFTP_PORT" <<LFTP
           set sftp:auto-confirm $sftp_auto_confirm
           set cmd:fail-exit yes
-          set net:max-retries 3
+          set net:max-retries 10
+          set net:reconnect-interval-base 5
           set net:timeout 20
           cd "$OVH_REMOTE_DIR"
           mirror --reverse --parallel=4 --verbose "$RUNNER_TEMP/upload-delta" .
@@ -250,11 +251,15 @@ jobs:
           slug="$(python3 -c 'import json; print(json.load(open("out/data/riders/index.json"))["riders"][0]["slug"])')"
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' "https://ridersfanatics.com/riders/$slug")" = "200"
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' https://ridersfanatics.com/riders/does-not-exist)" = "404"
-          curl --fail --silent https://ridersfanatics.com/sitemap.xml | grep -q "/riders/$slug"
+          # Download first: `curl | grep -q` fails under pipefail (curl exit 23) once grep
+          # stops reading at the first match, which reported a healthy site as broken.
+          curl --fail --silent https://ridersfanatics.com/sitemap.xml --output "$RUNNER_TEMP/live-sitemap.xml"
+          grep -q "/riders/$slug" "$RUNNER_TEMP/live-sitemap.xml"
           expected="$(python3 -c 'import json; print(len(json.load(open("pipeline/data/notion/riders.json"))))')"
           live="$(curl --fail --silent "https://ridersfanatics.com/deployment-health.json?run=$GITHUB_RUN_ID" | python3 -c 'import json,sys; print(json.load(sys.stdin)["counts"]["riders"])')"
           test "$expected" = "$live"
-          curl --fail --silent https://ridersfanatics.com/robots.txt | grep -q 'Allow: /'
+          curl --fail --silent https://ridersfanatics.com/robots.txt --output "$RUNNER_TEMP/live-robots.txt"
+          grep -q 'Allow: /' "$RUNNER_TEMP/live-robots.txt"
 
   restore:
     if: inputs.operation == 'restore'
@@ -310,7 +315,8 @@ jobs:
           lftp -u "$OVH_SFTP_USER,$OVH_SFTP_PASSWORD" "sftp://$OVH_SFTP_HOST:$OVH_SFTP_PORT" <<LFTP
           set sftp:auto-confirm $sftp_auto_confirm
           set cmd:fail-exit yes
-          set net:max-retries 3
+          set net:max-retries 10
+          set net:reconnect-interval-base 5
           set net:timeout 20
           cd "$OVH_REMOTE_DIR"
           mirror --reverse --parallel=4 --verbose "$RUNNER_TEMP/upload-delta" .

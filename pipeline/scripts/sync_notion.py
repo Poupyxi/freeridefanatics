@@ -572,6 +572,18 @@ def competition_id(name: str) -> str:
     }.get(slug, slug)
 
 
+def is_bike_event(name: str) -> bool:
+    """An event explicitly named as a bike stage (e.g. "Natural selection Bike - 2027")."""
+    words = re.sub(r"[^a-z0-9]+", " ", (name or "").casefold()).split()
+    return bool({"bike", "mtb", "vtt"} & set(words))
+
+
+def bike_series_name(name: str) -> str:
+    """"Natural selection - 2027" -> "Natural selection Bike - 2027"."""
+    base, separator, year = name.rpartition(" - ")
+    return f"{base} Bike - {year}" if separator else f"{name} Bike"
+
+
 def competition_year(name: str, event_records: list[dict]) -> int:
     """Use the event year when a Notion season name does not include one."""
     event_years = sorted({
@@ -716,6 +728,27 @@ def export(client: Notion):
         season_event_ids = [event_id for event_id in season_event_ids if event_id not in stage_parent_ids]
         event_records = [events[event_id] for event_id in season_event_ids if event_id in events]
         sport, discipline = season_sport_and_discipline(season.get("disciplines") or [])
+        # A winter season can also hold a bike event (Natural Selection: Bike, Ski,
+        # Snowboard). The site files a competition under Summer or Winter as a whole,
+        # so the bike events become their own Summer series next to the winter one.
+        bike_records = [event for event in event_records if is_bike_event(event["name"])]
+        if sport in {"Ski", "Snowboard"} and bike_records:
+            event_records = [event for event in event_records if not is_bike_event(event["name"])]
+            bike_name = bike_series_name(season["name"])
+            competition_catalog["series"].append({
+                "id": competition_id(bike_name),
+                "name": bike_name,
+                "short_name": season_short_name(bike_name),
+                "sport": "Mountain bike",
+                "discipline": "Freeride",
+                "season": competition_year(season["name"], bike_records),
+                "status": "published",
+                "notion_page_id": identifier,
+                "logo_key": competition_id(season["name"]),
+                "instagram": season.get("instagram"),
+                "edition_count": season.get("edition_count"),
+                "events": sorted(bike_records, key=lambda event: (event["date"], event["name"])),
+            })
         competition_catalog["series"].append({
             "id": competition_id(season["name"]),
             "name": season["name"],

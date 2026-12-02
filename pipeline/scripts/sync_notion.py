@@ -573,7 +573,7 @@ def competition_id(name: str) -> str:
 
 
 def is_bike_event(name: str) -> bool:
-    """An event explicitly named as a bike stage (e.g. "Natural selection Bike - 2027")."""
+    """A bike stage by its name ("Natural selection Bike - 2027") or link (".../nst-bike")."""
     words = re.sub(r"[^a-z0-9]+", " ", (name or "").casefold()).split()
     return bool({"bike", "mtb", "vtt"} & set(words))
 
@@ -683,6 +683,31 @@ def export(client: Notion):
         for item in pages["events"] if page_id(item.get("id")) in event_seasons
     }
 
+    # Bike stages of a winter season: named "... Bike ..." or linking to a bike page
+    # (Natural Selection's Super Session points to naturalselectiontour.com/nst-bike).
+    # Each event's sport comes from its own "Discipline" relation (the Discipline
+    # table's "Sélectionner": Bike / Ski / Snowboard). Events not yet tagged fall
+    # back to their name or link ("... Bike ...", ".../nst-bike").
+    discipline_kinds = {
+        page_id(item.get("id")): (scalar_value(item, "Sélectionner") or "").strip().casefold()
+        for item in pages["disciplines"]
+    }
+
+    def event_is_bike(item):
+        kinds = {discipline_kinds.get(identifier) for identifier in list_value(item, "Discipline", "Disciplines")}
+        kinds.discard(None)
+        kinds.discard("")
+        if kinds:
+            return "bike" in kinds
+        return (is_bike_event(scalar_value(item, "Name competition") or "")
+                or is_bike_event(scalar_value(item, "Link") or ""))
+
+    bike_event_ids = {
+        page_id(item.get("id"))
+        for item in pages["events"]
+        if page_id(item.get("id")) in events and event_is_bike(item)
+    }
+
     # Cerro Abajo has one parent Event relation for three city stops.  The
     # Race titles are the authoritative stage names, so expose one synthetic
     # event record per city while leaving the Notion source read-only.
@@ -731,9 +756,11 @@ def export(client: Notion):
         # A winter season can also hold a bike event (Natural Selection: Bike, Ski,
         # Snowboard). The site files a competition under Summer or Winter as a whole,
         # so the bike events become their own Summer series next to the winter one.
-        bike_records = [event for event in event_records if is_bike_event(event["name"])]
+        bike_ids = [event_id for event_id in season_event_ids if event_id in events and event_id in bike_event_ids]
+        bike_records = [events[event_id] for event_id in bike_ids]
         if sport in {"Ski", "Snowboard"} and bike_records:
-            event_records = [event for event in event_records if not is_bike_event(event["name"])]
+            event_records = [events[event_id] for event_id in season_event_ids
+                             if event_id in events and event_id not in bike_event_ids]
             bike_name = bike_series_name(season["name"])
             competition_catalog["series"].append({
                 "id": competition_id(bike_name),

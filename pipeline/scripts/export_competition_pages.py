@@ -214,6 +214,32 @@ def winter_setup(rider, winter_riders):
     return {"sport": sport, "h1": h1, "subtitle": subtitle, "primary": primary, "gear": gear, "missing": missing, "same": same[:6]}
 
 
+SHARE_DATA = re.compile(r'<div id="ranking-share-data" hidden data-payload="([^"]*)"></div>')
+
+
+def share_data(document, page_path):
+    """Données du bouton « Share » (ranking_share_assets, préprod seulement).
+
+    build.py les écrit après </main> : on les reprend dans le contenu exporté, avec les
+    chemins d'images (logos, portraits) ramenés aux routes du site Next.js."""
+    import html as html_lib
+
+    match = SHARE_DATA.search(document)
+    if not match:
+        return ""
+    payload = json.loads(html_lib.unescape(match.group(1)))
+    for key in ("logo", "brandLogo"):
+        if payload.get(key):
+            payload[key] = clean_url(payload[key], page_path)
+    for group in ("riders", "events"):
+        for item in (payload.get(group) or {}).values():
+            for key in ("photo", "logo"):
+                if item.get(key):
+                    item[key] = clean_url(item[key], page_path)
+    value = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    return f'<div id="ranking-share-data" hidden data-payload="{html_lib.escape(value, quote=True)}"></div>'
+
+
 def extract(document, page_path):
     """Keep <main> content plus the page title and meta description."""
     main = re.search(r"<main\b[^>]*>(.*)</main>", document, re.S)
@@ -223,7 +249,7 @@ def extract(document, page_path):
     return {
         "title": html_lib.unescape(title.group(1)).strip() if title else "",
         "description": html_lib.unescape(description.group(1)) if description else "",
-        "html": clean_html(main.group(1).strip(), page_path) if main else "",
+        "html": (clean_html(main.group(1).strip(), page_path) + share_data(document, page_path)) if main else "",
     }
 
 

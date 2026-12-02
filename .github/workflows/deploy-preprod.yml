@@ -1,7 +1,8 @@
 name: Update Preprod
 
-# Rebuilds the protected preview (https://preprod.ridersfanatics.com) whenever Notion
-# or the Drive image library changed, or on push to preprod. Never touches production.
+# Rebuilds the protected preview (https://preprod.ridersfanatics.com) once a week when Notion
+# or the Drive image library changed, on demand (Run workflow), or on push to preprod.
+# Never touches production.
 
 on:
   push:
@@ -14,7 +15,9 @@ on:
         default: true
   schedule:
     # Schedules run from the default branch; the job always checks out preprod.
-    - cron: "*/15 * * * *"
+    # Weekly refresh, Monday 05:00 UTC (06:00 Paris in winter, 07:00 in summer).
+    # For an immediate sync, use "Run workflow" on this workflow (workflow_dispatch).
+    - cron: "0 5 * * 1"
 
 concurrency:
   group: ridersfanatics-preproduction

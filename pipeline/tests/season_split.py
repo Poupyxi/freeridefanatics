@@ -18,6 +18,10 @@ assert not sync.is_bike_event("https://www.naturalselectiontour.com/nst-snow")
 assert sync.bike_series_name("Natural selection - 2027") == "Natural selection Bike - 2027"
 assert sync.competition_id("Natural selection Bike - 2027") == "natural-selection-bike-2027"
 assert sync.season_sport_and_discipline(["Ski", "Snowboard"])[0] in {"Ski", "Snowboard"}
+assert sync.is_downhill_discipline("Bike Downhill")
+assert not sync.is_downhill_discipline("Bike Urban DH")
+assert not sync.is_downhill_discipline("Bike Enduro")
+assert not sync.is_downhill_discipline(None)
 import build  # noqa: E402
 assert build.competition_logo_key({"id": "natural-selection-bike-2027", "logo_key": "natural-selection-2027"}) == "natural-selection-2027"
 assert build.competition_logo_key({"id": "natural-selection-2027"}) == "natural-selection-2027"

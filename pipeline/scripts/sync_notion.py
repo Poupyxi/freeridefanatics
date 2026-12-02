@@ -578,6 +578,11 @@ def is_bike_event(name: str) -> bool:
     return bool({"bike", "mtb", "vtt"} & set(words))
 
 
+def is_downhill_discipline(name) -> bool:
+    words = re.sub(r"[^a-z0-9]+", " ", (name or "").casefold()).split()
+    return "downhill" in words
+
+
 def bike_series_name(name: str) -> str:
     """"Natural selection - 2027" -> "Natural selection Bike - 2027"."""
     base, separator, year = name.rpartition(" - ")
@@ -790,6 +795,17 @@ def export(client: Notion):
             "events": sorted(event_records, key=lambda event: (event["date"], event["name"])),
         })
 
+    # The Race table replaced its "Type" select with a "Discipline" relation to
+    # the Discipline table ("Bike Downhill"). Accept either, so an older
+    # snapshot and the current schema both keep their downhill races.
+    def race_is_downhill(item):
+        if scalar_value(item, "Type") == "Downhill":
+            return True
+        return any(
+            is_downhill_discipline(disciplines.get(identifier))
+            for identifier in list_value(item, "Discipline", "Disciplines")
+        )
+
     races = {}
     for item in pages["races"]:
         race_id = page_id(item.get("id"))
@@ -800,7 +816,7 @@ def export(client: Notion):
         # The Race database now exposes explicit English property names. Keep
         # the former names as a fallback so an older snapshot still exports.
         phase = scalar_value(item, "Stage", "Sélectionner")
-        if season_id and scalar_value(item, "Type") == "Downhill":
+        if season_id and race_is_downhill(item):
             races[page_id(item.get("id"))] = {
                 "event": events[event_id]["name"],
                 "date": events[event_id]["date"],

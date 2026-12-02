@@ -13,6 +13,8 @@ spec.loader.exec_module(sync)
 assert sync.is_bike_event("Natural selection Bike - 2027")
 assert not sync.is_bike_event("Natural selection Ski - 2027")
 assert not sync.is_bike_event("Natural selection Super Session - 2027")
+assert sync.is_bike_event("https://www.naturalselectiontour.com/nst-bike")
+assert not sync.is_bike_event("https://www.naturalselectiontour.com/nst-snow")
 assert sync.bike_series_name("Natural selection - 2027") == "Natural selection Bike - 2027"
 assert sync.competition_id("Natural selection Bike - 2027") == "natural-selection-bike-2027"
 assert sync.season_sport_and_discipline(["Ski", "Snowboard"])[0] in {"Ski", "Snowboard"}

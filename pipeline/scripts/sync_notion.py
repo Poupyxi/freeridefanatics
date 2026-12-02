@@ -685,12 +685,27 @@ def export(client: Notion):
 
     # Bike stages of a winter season: named "... Bike ..." or linking to a bike page
     # (Natural Selection's Super Session points to naturalselectiontour.com/nst-bike).
+    # Each event's sport comes from its own "Discipline" relation (the Discipline
+    # table's "Sélectionner": Bike / Ski / Snowboard). Events not yet tagged fall
+    # back to their name or link ("... Bike ...", ".../nst-bike").
+    discipline_kinds = {
+        page_id(item.get("id")): (scalar_value(item, "Sélectionner") or "").strip().casefold()
+        for item in pages["disciplines"]
+    }
+
+    def event_is_bike(item):
+        kinds = {discipline_kinds.get(identifier) for identifier in list_value(item, "Discipline", "Disciplines")}
+        kinds.discard(None)
+        kinds.discard("")
+        if kinds:
+            return "bike" in kinds
+        return (is_bike_event(scalar_value(item, "Name competition") or "")
+                or is_bike_event(scalar_value(item, "Link") or ""))
+
     bike_event_ids = {
         page_id(item.get("id"))
         for item in pages["events"]
-        if page_id(item.get("id")) in events
-        and (is_bike_event(scalar_value(item, "Name competition") or "")
-             or is_bike_event(scalar_value(item, "Link") or ""))
+        if page_id(item.get("id")) in events and event_is_bike(item)
     }
 
     # Cerro Abajo has one parent Event relation for three city stops.  The

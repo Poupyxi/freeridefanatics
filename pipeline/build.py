@@ -3743,9 +3743,16 @@ def build_competition_detail(riders, competition, winter=False):
             f'<span><strong>{int(edition_count)}</strong> edition{"s" if int(edition_count) != 1 else ""}</span>'
         )
     season_meta = f'<div class="competition-season-meta">{"".join(season_meta_items)}</div>'
-    calendar_event_count = len(competition_calendar_entries(competition, winter))
+    calendar_entries = competition_calendar_entries(competition, winter)
+    calendar_event_count = len(calendar_entries)
+    # Dernier jour couvert par le calendrier (inclus) : le site masque le bouton
+    # côté navigateur une fois cette date passée, pour rester juste sans rebuild.
+    calendar_last_day = (
+        max(entry["end"] for entry in calendar_entries) - dt.timedelta(days=1)
+        if calendar_entries else None
+    )
     calendar_cta = (
-        f'<div class="season-calendar-cta"><a class="btn btn-solid" '
+        f'<div class="season-calendar-cta" data-calendar-end="{calendar_last_day.isoformat()}"><a class="btn btn-solid" '
         f'href="{competition["id"]}/season.ics" download>'
         f'Add full season to calendar <span aria-hidden="true">＋</span></a>'
         f'<small>{calendar_event_count} dated event'

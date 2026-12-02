@@ -1,7 +1,8 @@
 "use client";
 import "@/app/legacy/uci-tour.css";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { go } from "@/lib/spa-nav";
+import { hidePastCalendarCtas } from "@/lib/calendar-cta";
 
 /**
  * Page compétition rendue par build.py (identique à la prod), exportée par
@@ -11,6 +12,10 @@ import { go } from "@/lib/spa-nav";
  */
 export default function ProdPage({ html, competitionId, stagePages = NO_PAGES }: { html: string; competitionId?: string; stagePages?: Record<string, string> }) {
   const root = useRef<HTMLDivElement>(null);
+  // Avant le premier affichage : pas de bouton « Add to calendar » pour une saison terminée.
+  useLayoutEffect(() => {
+    if (root.current) hidePastCalendarCtas(root.current);
+  }, [html]);
   useEffect(() => {
     const el = root.current;
     if (!el) return;

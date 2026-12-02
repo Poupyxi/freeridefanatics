@@ -43,6 +43,6 @@ Some tests (e.g. `tests/ad_preview.py`, `tests/environment_visibility.py`, `test
 
 ## Deployment (OVH shared hosting via SFTP)
 
-- Pushes to the `preprod` branch and 15-minute schedules (Notion and Drive refreshed independently, Drive offset 7 min) rebuild the protected preview at `https://preprod.ridersfanatics.com` (Basic Auth, `deploy/preprod.htaccess`). Each updater restores the other source from the last complete validated snapshot; an invalid source never replaces the last good preview.
+- Pushes to the `preprod` branch, a weekly schedule (Monday 05:00 UTC) and manual "Run workflow" dispatches of `deploy-preprod.yml` rebuild the protected preview at `https://preprod.ridersfanatics.com` (Basic Auth, `deploy/preprod.htaccess`). Each updater restores the other source from the last complete validated snapshot; an invalid source never replaces the last good preview.
 - Production (`/home/ridersi/www`) is **never** deployed by push or timer: `deploy-ovh.yml` ("Preprod to Prod") is manual `workflow_dispatch` that promotes the exact validated preprod revision + data + image snapshot, or restores a checksum-verified snapshot. On PRs to `main` it only runs validation. The preprod remote dir must never be the production path.
 - `deploy/` VPS/systemd/nginx files are legacy and not part of the active architecture.

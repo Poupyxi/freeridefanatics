@@ -34,7 +34,7 @@ il ne sert qu'aux helpers importés par `import_images.py` (slugs d'équipement)
 
 ## Déploiement (`.github/workflows/`)
 - `ci.yml` : lint, typecheck, tests, export.
-- `deploy-preprod.yml` : toutes les 15 min / push `preprod` — sync Notion + Drive, build, delta SFTP vers la préproduction.
+- `deploy-preprod.yml` : chaque lundi 05:00 UTC, à la demande (« Run workflow ») ou push `preprod` — sync Notion + Drive, build, delta SFTP vers la préproduction.
 - `deploy-production.yml` : manuel — `promote` (snapshot validé en préprod -> prod) ou `restore` (copie de secours).
 
 ## Pages dynamiques (riders et compétitions)

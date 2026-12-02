@@ -1,0 +1,326 @@
+name: Preprod to Prod
+
+# Manual only. "promote" publishes the exact revision and data snapshot already validated on
+# preproduction to /home/ridersi/www; "restore" re-publishes a retained rollback build.
+# Production is never deployed by a push or a timer.
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: promote (preprod snapshot to production) or restore (re-publish a rollback build)
+        type: choice
+        options: [promote, restore]
+        default: promote
+      restore_run_id:
+        description: "restore only: workflow run id whose production-rollback artifact to publish"
+        type: string
+        required: false
+      confirmation:
+        description: 'restore only: type RESTORE to confirm'
+        type: string
+        required: false
+
+concurrency:
+  group: ridersfanatics-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  confirm-preprod:
+    if: inputs.operation == 'promote'
+    name: Confirm the snapshot is live in preproduction
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The preprod Basic Auth credentials live in the preproduction environment.
+    environment: preproduction
+    env:
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      run_id: ${{ steps.preprod_run.outputs.run_id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Locate the latest successful preproduction snapshot
+        id: preprod_run
+        run: |
+          set -euo pipefail
+          run_id="$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs?status=success&per_page=100" \
+            --jq '.workflow_runs[] | select(.name == "Update Preprod" and .event != "pull_request") | .id' | while read -r r; do
+              if gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$r/artifacts?per_page=100" \
+                --jq '.artifacts[] | select(.name == "validated-preproduction-snapshot" and .expired == false) | .id' | grep -q .; then echo "$r"; break; fi
+            done)"
+          test -n "$run_id" || { echo "No successful preproduction run with a live validated snapshot." >&2; exit 1; }
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+
+      - name: Load the validated snapshot
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: validated-preproduction-snapshot
+          path: ${{ runner.temp }}/snapshot
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ steps.preprod_run.outputs.run_id }}
+
+      - name: Restore the snapshot
+        run: |
+          set -euo pipefail
+          snapshot="$RUNNER_TEMP/snapshot/validated-preproduction-snapshot.tar"
+          test -s "$snapshot"
+          rm -rf pipeline/data/notion pipeline/data/drive pipeline/assets
+          tar -xf "$snapshot" -C "$GITHUB_WORKSPACE"
+          cp validated-source-sha.txt "$RUNNER_TEMP/validated-source-sha.txt"
+
+      - name: Confirm this revision and data are live in preproduction
+        env:
+          PREPROD_BASIC_USER: ${{ secrets.PREPROD_BASIC_USER }}
+          PREPROD_BASIC_PASSWORD: ${{ secrets.PREPROD_BASIC_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$PREPROD_BASIC_USER" && test -n "$PREPROD_BASIC_PASSWORD"
+          python3 pipeline/scripts/validate_notion_snapshot.py \
+            --riders pipeline/data/notion/riders.json \
+            --metadata pipeline/data/notion/sync-metadata.json \
+            --max-age-hours 48
+          live() { curl --fail --silent --show-error --retry 3 --user "$PREPROD_BASIC_USER:$PREPROD_BASIC_PASSWORD" "https://preprod.ridersfanatics.com/$1" | tr -d '[:space:]'; }
+          test "$(tr -d '[:space:]' < "$RUNNER_TEMP/validated-source-sha.txt")" = "$(live deployment-source-sha.txt)" \
+            || { echo "Preproduction is not serving the snapshot revision." >&2; exit 1; }
+          local_notion="$(python3 -c 'import hashlib, pathlib; h=hashlib.sha256(); [h.update(pathlib.Path(p).read_bytes()) for p in ("pipeline/data/notion/riders.json", "pipeline/data/notion/competitions.json")]; print(h.hexdigest())')"
+          test "$local_notion" = "$(live notion-data-version.txt)" \
+            || { echo "The current Notion snapshot is not yet validated in preproduction." >&2; exit 1; }
+          test "$(tr -d '[:space:]' < pipeline/data/drive/live-images-version.txt)" = "$(live drive-images-version.txt)" \
+            || { echo "The current Drive images are not yet validated in preproduction." >&2; exit 1; }
+
+  promote:
+    if: inputs.operation == 'promote'
+    needs: confirm-preprod
+    name: Promote validated preproduction to production
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+    env:
+      RF_BUILD_ENV: production
+      RF_SITE_URL: https://ridersfanatics.com
+      RF_ADS_MODE: live
+      RF_REQUIRE_RECEIPTS: "1"
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Load the validated snapshot
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: validated-preproduction-snapshot
+          path: ${{ runner.temp }}/snapshot
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ needs.confirm-preprod.outputs.run_id }}
+
+      - name: Restore the snapshot
+        run: |
+          set -euo pipefail
+          snapshot="$RUNNER_TEMP/snapshot/validated-preproduction-snapshot.tar"
+          test -s "$snapshot"
+          rm -rf pipeline/data/notion pipeline/data/drive pipeline/assets
+          tar -xf "$snapshot" -C "$GITHUB_WORKSPACE"
+          cp validated-source-sha.txt "$RUNNER_TEMP/validated-source-sha.txt"
+
+      - name: Build production
+        run: |
+          set -euo pipefail
+          IMG="assets/img/drive-library assets/img/riders assets/img/riders-action assets/img/equipment assets/img/brands assets/img/competitions assets/img/teams assets/img/team-bikes"
+          (cd pipeline && python3 scripts/image_snapshot_hash.py $IMG | diff - data/drive/live-images-version.txt)
+          (cd pipeline && python3 scripts/deployment_health.py create \
+            --riders data/notion/riders.json --drive-manifest data/drive/live-image-manifest.json \
+            --public-image-path assets/img/riders --public-image-path assets/img/riders-action \
+            --public-image-path assets/img/equipment --public-image-path assets/img/brands \
+            --public-image-path assets/img/competitions --public-image-path assets/img/teams \
+            --output ../data/deployment-health.json)
+          (cd pipeline && python3 scripts/export_competition_logos.py)
+          (cd pipeline && RF_DATA_SOURCE=notion RF_DATA_PATH=data/notion/riders.json RF_COMPETITIONS_PATH=data/notion/competitions.json python3 scripts/export_competition_pages.py)
+          npm run data:sync
+          npm test
+          npm run build
+          # The Next.js site publishes its images (originals + WebP variants) from out/img, not from
+          # pipeline/assets/img: count what is really uploaded, so the volume guard compares like with like.
+          (cd pipeline && python3 scripts/deployment_health.py create \
+            --riders data/notion/riders.json --drive-manifest data/drive/live-image-manifest.json \
+            --public-image-path ../out/img --output ../data/deployment-health.json)
+          cp data/deployment-health.json out/deployment-health.json
+          for f in index.html riders.html standings.html sitemap.php contact-submit.php notion-data-version.txt drive-images-version.txt deployment-health.json; do test -s "out/$f"; done
+          grep -q 'Allow: /' out/robots.txt
+          ! grep -q 'noindex' out/index.html
+          ! test -d out/.git
+
+      - name: Enforce production volume guard
+        run: |
+          set -euo pipefail
+          baseline="$RUNNER_TEMP/current-production-health.json"
+          curl --fail --silent --show-error --retry 3 "https://ridersfanatics.com/deployment-health.json?run=$GITHUB_RUN_ID" --output "$baseline" || rm -f "$baseline"
+          python3 pipeline/scripts/deployment_health.py validate \
+            --candidate data/deployment-health.json \
+            --baseline "$baseline" \
+            --min-riders 300 \
+            --min-results 750 \
+            --min-images 1200 \
+            --min-published-images 1500 \
+            --max-rider-drop 5 \
+            --max-result-drop 10 \
+            --max-image-drop 10 \
+            --max-published-image-drop 10
+
+      - name: Install publishing tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Prepare upload delta
+        run: |
+          set -euo pipefail
+          remote_manifest="$RUNNER_TEMP/remote-deployment-manifest.json"
+          curl --fail --silent --show-error "https://ridersfanatics.com/deployment-manifest.json?run=$GITHUB_RUN_ID" --output "$remote_manifest" \
+            || printf '{"version":1,"files":{}}\n' > "$remote_manifest"
+          python3 pipeline/deploy/prepare-delta.py --public out --remote-manifest "$remote_manifest" \
+            --delta "$RUNNER_TEMP/upload-delta" --delete-script "$RUNNER_TEMP/delete-remote.lftp" --github-output "$GITHUB_OUTPUT"
+
+      - name: Keep a rollback copy
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: production-rollback-${{ github.run_id }}
+          path: out
+          retention-days: 14
+          compression-level: 6
+          include-hidden-files: true
+
+      - name: Publish only to the OVH production directory
+        env:
+          OVH_SFTP_HOST: ${{ secrets.OVH_SFTP_HOST }}
+          OVH_SFTP_PORT: ${{ secrets.OVH_SFTP_PORT }}
+          OVH_SFTP_USER: ${{ secrets.OVH_SFTP_USER }}
+          OVH_SFTP_PASSWORD: ${{ secrets.OVH_SFTP_PASSWORD }}
+          OVH_REMOTE_DIR: ${{ secrets.OVH_REMOTE_DIR }}
+          OVH_SFTP_KNOWN_HOSTS: ${{ secrets.OVH_SFTP_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          case "$OVH_REMOTE_DIR" in /home/ridersi/www|/home/ridersi/www/) ;; *) echo "Unsafe production directory: $OVH_REMOTE_DIR" >&2; exit 2 ;; esac
+          test -n "$OVH_SFTP_HOST" && test -n "$OVH_SFTP_PORT" && test -n "$OVH_SFTP_USER" && test -n "$OVH_SFTP_PASSWORD"
+          sftp_auto_confirm=yes
+          if test -n "$OVH_SFTP_KNOWN_HOSTS"; then
+            mkdir -p "$HOME/.ssh"; printf '%s\n' "$OVH_SFTP_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+            chmod 700 "$HOME/.ssh"; chmod 600 "$HOME/.ssh/known_hosts"; sftp_auto_confirm=no
+          else
+            echo "::warning::OVH_SFTP_KNOWN_HOSTS is not configured; host-key auto-confirm remains enabled."
+          fi
+          lftp -u "$OVH_SFTP_USER,$OVH_SFTP_PASSWORD" "sftp://$OVH_SFTP_HOST:$OVH_SFTP_PORT" <<LFTP
+          set sftp:auto-confirm $sftp_auto_confirm
+          set cmd:fail-exit yes
+          set net:max-retries 3
+          set net:timeout 20
+          cd "$OVH_REMOTE_DIR"
+          mirror --reverse --parallel=4 --verbose "$RUNNER_TEMP/upload-delta" .
+          source "$RUNNER_TEMP/delete-remote.lftp"
+          put out/deployment-manifest.json -o deployment-manifest.json
+          bye
+          LFTP
+
+      - name: Verify the live site
+        run: |
+          set -euo pipefail
+          sleep 10
+          for path in "" riders standings equipment compare competitions guides/en; do
+            test "$(curl --silent --output /dev/null --write-out '%{http_code}' "https://ridersfanatics.com/$path")" = "200"
+          done
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' https://ridersfanatics.com/riders.html)" = "301"
+          slug="$(python3 -c 'import json; print(json.load(open("out/data/riders/index.json"))["riders"][0]["slug"])')"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' "https://ridersfanatics.com/riders/$slug")" = "200"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' https://ridersfanatics.com/riders/does-not-exist)" = "404"
+          curl --fail --silent https://ridersfanatics.com/sitemap.xml | grep -q "/riders/$slug"
+          expected="$(python3 -c 'import json; print(len(json.load(open("pipeline/data/notion/riders.json"))))')"
+          live="$(curl --fail --silent "https://ridersfanatics.com/deployment-health.json?run=$GITHUB_RUN_ID" | python3 -c 'import json,sys; print(json.load(sys.stdin)["counts"]["riders"])')"
+          test "$expected" = "$live"
+          curl --fail --silent https://ridersfanatics.com/robots.txt | grep -q 'Allow: /'
+
+  restore:
+    if: inputs.operation == 'restore'
+    name: Restore a rollback build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - name: Require explicit confirmation
+        run: |
+          test "${{ inputs.confirmation }}" = "RESTORE" || { echo "Type RESTORE to confirm." >&2; exit 1; }
+          test -n "${{ inputs.restore_run_id }}" || { echo "restore_run_id is required." >&2; exit 1; }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: production-rollback-${{ inputs.restore_run_id }}
+          path: out
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.restore_run_id }}
+      - name: Install publishing tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+      - name: Prepare upload delta
+        run: |
+          set -euo pipefail
+          test -f out/index.html && test -f out/riders.html
+          remote_manifest="$RUNNER_TEMP/remote-deployment-manifest.json"
+          curl --fail --silent --show-error "https://ridersfanatics.com/deployment-manifest.json?run=$GITHUB_RUN_ID" --output "$remote_manifest" \
+            || printf '{"version":1,"files":{}}\n' > "$remote_manifest"
+          python3 pipeline/deploy/prepare-delta.py --public out --remote-manifest "$remote_manifest" \
+            --delta "$RUNNER_TEMP/upload-delta" --delete-script "$RUNNER_TEMP/delete-remote.lftp" --github-output "$GITHUB_OUTPUT"
+      - name: Publish only to the OVH production directory
+        env:
+          OVH_SFTP_HOST: ${{ secrets.OVH_SFTP_HOST }}
+          OVH_SFTP_PORT: ${{ secrets.OVH_SFTP_PORT }}
+          OVH_SFTP_USER: ${{ secrets.OVH_SFTP_USER }}
+          OVH_SFTP_PASSWORD: ${{ secrets.OVH_SFTP_PASSWORD }}
+          OVH_REMOTE_DIR: ${{ secrets.OVH_REMOTE_DIR }}
+          OVH_SFTP_KNOWN_HOSTS: ${{ secrets.OVH_SFTP_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          case "$OVH_REMOTE_DIR" in /home/ridersi/www|/home/ridersi/www/) ;; *) echo "Unsafe production directory: $OVH_REMOTE_DIR" >&2; exit 2 ;; esac
+          sftp_auto_confirm=yes
+          if test -n "$OVH_SFTP_KNOWN_HOSTS"; then
+            mkdir -p "$HOME/.ssh"; printf '%s\n' "$OVH_SFTP_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+            chmod 700 "$HOME/.ssh"; chmod 600 "$HOME/.ssh/known_hosts"; sftp_auto_confirm=no
+          fi
+          lftp -u "$OVH_SFTP_USER,$OVH_SFTP_PASSWORD" "sftp://$OVH_SFTP_HOST:$OVH_SFTP_PORT" <<LFTP
+          set sftp:auto-confirm $sftp_auto_confirm
+          set cmd:fail-exit yes
+          set net:max-retries 3
+          set net:timeout 20
+          cd "$OVH_REMOTE_DIR"
+          mirror --reverse --parallel=4 --verbose "$RUNNER_TEMP/upload-delta" .
+          source "$RUNNER_TEMP/delete-remote.lftp"
+          put out/deployment-manifest.json -o deployment-manifest.json
+          bye
+          LFTP
+      - name: Verify the live site
+        run: |
+          set -euo pipefail
+          sleep 10
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' https://ridersfanatics.com/)" = "200"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' https://ridersfanatics.com/riders)" = "200"

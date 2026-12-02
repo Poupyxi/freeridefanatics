@@ -1,0 +1,3 @@
+.btn { min-height: 44px; padding: 0 14px; border: 1px solid var(--ink); background: none; font-family: var(--mono); font-size: .75rem; text-transform: uppercase; cursor: pointer; }
+.btn[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }

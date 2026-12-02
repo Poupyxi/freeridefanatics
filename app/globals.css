@@ -1,0 +1,103 @@
+/* Surcharges par-dessus le CSS d'origine (app/legacy/style.css) : polices next/font + utilitaires des pages React. */
+:root {
+  --head: var(--font-archivo), 'Archivo Black', sans-serif;
+  --mono: var(--font-space-mono), 'Space Mono', monospace;
+  --body: var(--font-inter), Inter, system-ui, sans-serif;
+  --gutter: clamp(16px, 4vw, 32px);
+  /* Même largeur de contenu que la prod : 1 240 px centrés (fond et illustration restent pleine largeur). */
+  --maxw: 1240px;
+}
+.wrap { max-width: var(--maxw); }
+.container { width: 100%; max-width: var(--maxw); margin-inline: auto; padding-inline: var(--gutter); }
+.eyebrow { font-family: var(--mono); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.h1 { font-family: var(--head); font-size: clamp(2.2rem, 7vw, 4.5rem); line-height: 1; text-transform: uppercase; letter-spacing: -.02em; }
+.h2 { font-family: var(--head); font-size: clamp(1.5rem, 4vw, 2.4rem); line-height: 1.05; text-transform: uppercase; letter-spacing: -.02em; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Menu « liquid glass » de la fiche rider : plus transparent, avec du volume (reflets et ombres internes). */
+.rider-glass-menu {
+  background: rgba(255, 255, 255, .26);
+  -webkit-backdrop-filter: blur(9px) saturate(175%); backdrop-filter: blur(9px) saturate(175%);
+  border-color: rgba(255, 255, 255, .85);
+  box-shadow: 0 16px 38px rgba(21, 22, 26, .22), 0 2px 6px rgba(21, 22, 26, .10),
+              inset 0 1.5px 1px rgba(255, 255, 255, .95), inset 0 -10px 18px rgba(255, 255, 255, .16), inset 0 10px 16px rgba(21, 22, 26, .06);
+}
+.rider-glass-menu.is-liquidglass-ready::before {
+  background: rgba(255, 255, 255, .08);
+  -webkit-backdrop-filter: blur(3px) saturate(150%); backdrop-filter: blur(3px) saturate(150%);
+}
+.rider-glass-menu a { color: var(--ink); text-shadow: 0 1px 0 rgba(255, 255, 255, .55); }
+.rider-glass-menu a.is-active, .rider-glass-menu a[aria-current="location"] {
+  background: rgba(21, 22, 26, .66); color: #fff; text-shadow: none;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .35), inset 0 -4px 8px rgba(0, 0, 0, .25), 0 3px 10px rgba(21, 22, 26, .22);
+}
+@media (prefers-reduced-transparency: reduce) { .rider-glass-menu, .rider-glass-menu.is-liquidglass-ready::before { background: rgba(245, 244, 241, .96); } }
+
+/* Avec le rendu WebGL actif, l'original retire bord et ombre : on les remet en relief (liseré lumineux + ombres internes). */
+.rider-glass-menu.is-liquidglass-ready {
+  border: 1px solid rgba(255, 255, 255, .7);
+  box-shadow: 0 16px 36px rgba(21, 22, 26, .24), 0 2px 6px rgba(21, 22, 26, .14),
+              inset 0 2px 1px rgba(255, 255, 255, .95), inset 0 -10px 16px rgba(255, 255, 255, .2), inset 0 12px 16px rgba(21, 22, 26, .08),
+              inset 0 0 0 1px rgba(21, 22, 26, .06);
+}
+
+/* Accueil plus épuré : la colline se fond à gauche au lieu de s'arrêter net. */
+@media (min-width: 561px) {
+  .seasonal-home .season-ground {
+    right: -2%;
+    width: 75%;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 30%);
+    mask-image: linear-gradient(to right, transparent, #000 30%);
+  }
+}
+@media (max-width: 560px) {
+  .seasonal-home .season-ground { left: -2%; right: -2%; width: auto; }
+}
+/* Téléphone : logo, bascule été/hiver et menu tiennent sur une seule ligne. */
+@media (max-width: 430px) {
+  .seasonal-home .nav-row { flex-wrap: nowrap; }
+  .seasonal-home .nav-icons { width: auto; margin-left: auto; }
+}
+
+/* Page d'une compétition : logo de la saison à gauche du titre (comme l'ancien site). */
+.competition-hero-with-logo { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: 42px; align-items: center; }
+@media (max-width: 760px) { .competition-hero-with-logo { grid-template-columns: 1fr; gap: 22px; } }
+
+/* Carte de compétition sans logo : contenu à gauche, bouton à droite (sinon la grille à 3 colonnes se décale). */
+.competition-card:not(.has-logo) { grid-template-columns: minmax(0, 1fr) auto; }
+.competition-card:not(.has-logo) > :not(.btn) { grid-column: 1; }
+.competition-card:not(.has-logo) > .btn { grid-column: 2; }
+.competition-card:not(.has-logo) .competition-sport { margin-top: 8px; }
+
+/* Hub des compétitions en hiver : fond bleu très léger sur toute la page. */
+body.competitions-hub-page.season-winter { background: #eef4f8; }
+body.competitions-hub-page.season-winter .promo-strip,
+body.competitions-hub-page.season-winter footer { background: transparent; }
+
+/* Panneau flottant du comparateur : liste des produits sélectionnés. */
+.compare-tray-items{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+.compare-tray-items li{display:flex;align-items:center;gap:6px;max-width:100%;padding:4px 4px 4px 6px;border:1px solid #4a4d55;background:#1d1f24;font-family:var(--mono);font-size:10px;color:#fff;text-transform:uppercase;letter-spacing:.03em}
+.compare-tray-items img{width:28px;height:28px;object-fit:contain;background:#fff}
+.compare-tray-items span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;font-size:10px;color:#fff}
+.compare-tray-items button{appearance:none;border:0;background:transparent;color:#adb1b7;font-size:15px;line-height:1;cursor:pointer;padding:0 4px}
+.compare-tray-items button:hover{color:#fff}
+.equipment-variant{margin-left:5px;color:var(--orange);font-size:9px}
+
+/* Vélo de team par défaut (rider sans équipement lié). */
+.team-bikes{display:grid;gap:18px;margin:8px 0 28px}
+.team-bike{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(220px,.6fr);align-items:center;gap:24px;padding:22px;border:1px solid var(--line);background:#fff;margin:0}
+.team-bike-photo{display:flex;justify-content:center;align-items:center;min-width:0}
+.team-bike-photo img{display:block;width:100%;height:auto;max-height:420px;object-fit:contain;object-position:center}
+.team-bike figcaption{display:flex;flex-direction:column;gap:8px}
+.team-bike strong{font-family:var(--head);font-size:clamp(22px,2.6vw,32px);text-transform:uppercase;line-height:1.05}
+.team-bike small{color:var(--muted);font-size:13px;line-height:1.55}
+@media(max-width:760px){.team-bike{grid-template-columns:1fr;padding:16px}.team-bike figcaption{align-items:center;text-align:center}}
+.team-bike-team{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--orange)}
+/* Le libellé « Team » garde le style des autres infos ; le logo et le nom restent sur une ligne, au style des valeurs. */
+.rider-meta .rider-team .team-identity{display:inline-flex;align-items:center;gap:7px;margin:0;font-family:inherit;font-size:inherit;text-transform:none;letter-spacing:normal;color:inherit}
+.rider-meta .rider-team .team-identity-logo{width:20px;height:20px;flex-basis:20px}
+.rider-meta .rider-team .team-identity strong{font-weight:inherit}
+.team-bike-team .team-identity strong{font-weight:inherit}
+.team-bike-team .team-identity-logo{width:32px;height:32px;flex-basis:32px}
+/* Mode hiver sur toutes les pages (comme les pages /winter de la prod) : fond bleu clair et accents bleus. */
+body.season-winter{--bg:#e8f2f7;--bg-card:#f2f9fc;--ink:#173b50;--muted:#496577;--line:#2d5e7333;--orange:#176b99;--orange-dark:#124c70;--orange-on-dark:#9bd8f4;background:var(--bg)}

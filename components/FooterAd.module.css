@@ -1,0 +1,4 @@
+.wrap, .preview { max-width: var(--maxw); margin: 48px auto 0; padding-inline: var(--gutter); }
+.unit { min-height: 90px; }
+.preview span { display: grid; place-items: center; min-height: 120px; border: 1px dashed var(--line); font-family: var(--mono); font-size: .75rem; text-transform: uppercase; color: var(--muted); }
+.prefs { margin-top: 8px; background: none; border: 0; text-decoration: underline; cursor: pointer; font-family: var(--mono); font-size: .72rem; text-transform: uppercase; color: var(--muted); min-height: 32px; }

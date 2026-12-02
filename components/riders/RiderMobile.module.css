@@ -1,0 +1,3 @@
+/* réserve la place du menu flottant pour qu'il ne masque ni les résultats ni le pied de page */
+.root { }
+@media (max-width: 1024px) { .root { padding-bottom: max(92px, calc(74px + env(safe-area-inset-bottom))); } }

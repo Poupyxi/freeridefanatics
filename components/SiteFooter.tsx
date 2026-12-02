@@ -1,0 +1,44 @@
+import Link from "next/link";
+import fs from "node:fs";
+import path from "node:path";
+import ConsentLink from "./ConsentLink";
+
+function lastUpdated(): { iso: string; label: string } {
+  let d = new Date();
+  try {
+    const meta = JSON.parse(fs.readFileSync(path.join(process.cwd(), "data/notion/sync-metadata.json"), "utf8"));
+    if (meta.generated_at) d = new Date(meta.generated_at);
+  } catch { /* pas de snapshot Notion : date du build */ }
+  return { iso: d.toISOString().slice(0, 10), label: d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) };
+}
+
+export default function SiteFooter() {
+  const u = lastUpdated();
+  return (
+    <footer>
+      <div className="wrap footer-row">
+        <Link className="footer-logo" href="/">
+          <span className="season-logo-pair">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="site-brand-logo" src="/img/brand/freeride-fanatics-summer.webp" alt="" width={28} height={28} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="site-brand-logo season-winter-logo" src="/img/brand/freeride-fanatics-winter.webp" alt="" width={28} height={28} />
+          </span>
+          RIDERSFANATICS
+        </Link>
+        {/* Mêmes liens que le pied de page de la prod (Brands n'existe qu'en été). */}
+        <nav className="footer-links" aria-label="Footer navigation">
+          <Link href="/competitions">Competitions</Link>
+          <Link href="/riders#grid">Riders</Link>
+          <Link href="/brands" data-season-scope="summer">Brands</Link>
+          <Link href="/equipment">Equipment</Link>
+          <Link href="/contact">Contact</Link>
+          <Link href="/privacy">Privacy</Link>
+          <ConsentLink className="footer-consent-link" />
+        </nav>
+        <span className="footer-copy">&copy; {new Date().getFullYear()} RidersFanatics</span>
+      </div>
+      <div className="wrap footer-updated">Last updated <time dateTime={u.iso}>{u.label}</time></div>
+    </footer>
+  );
+}

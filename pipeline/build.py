@@ -2151,6 +2151,9 @@ def is_red_bull_cerro_abajo(competition):
     return competition.get("id") == "red-bull-cerro-abajo-2026"
 
 def competition_logo_key(competition):
+    # A series split out of a Notion season (its bike events) keeps the season's logo.
+    if competition.get("logo_key"):
+        return competition["logo_key"]
     if competition["id"] == "red-bull-cerro-abajo-2026":
         return "red-bull-cerro-abajo-2026"
     return competition["id"]

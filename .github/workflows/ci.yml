@@ -72,5 +72,6 @@ jobs:
           python3 -m compileall -q .
           python3 -c "import build, validate, normalization; print('ok')"
           python3 tests/drive_incremental.py
+          python3 tests/season_split.py
           python3 -m pip install --quiet "$(grep -ih '^pillow' requirements-*.txt | head -n1)"
           python3 tests/rider_photo_duplicates.py

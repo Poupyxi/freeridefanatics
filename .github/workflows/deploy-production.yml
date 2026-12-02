@@ -30,18 +30,17 @@ permissions:
   actions: read
 
 jobs:
-  promote:
+  confirm-preprod:
     if: inputs.operation == 'promote'
-    name: Promote validated preproduction to production
+    name: Confirm the snapshot is live in preproduction
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    environment: production
+    timeout-minutes: 15
+    # The preprod Basic Auth credentials live in the preproduction environment.
+    environment: preproduction
     env:
-      RF_BUILD_ENV: production
-      RF_SITE_URL: https://ridersfanatics.com
-      RF_ADS_MODE: live
-      RF_REQUIRE_RECEIPTS: "1"
       GH_TOKEN: ${{ github.token }}
+    outputs:
+      run_id: ${{ steps.preprod_run.outputs.run_id }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -49,13 +48,6 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22
-          cache: npm
-      - name: Install dependencies
-        run: npm ci
-
       - name: Locate the latest successful preproduction snapshot
         id: preprod_run
         run: |
@@ -105,6 +97,51 @@ jobs:
             || { echo "The current Notion snapshot is not yet validated in preproduction." >&2; exit 1; }
           test "$(tr -d '[:space:]' < pipeline/data/drive/live-images-version.txt)" = "$(live drive-images-version.txt)" \
             || { echo "The current Drive images are not yet validated in preproduction." >&2; exit 1; }
+
+  promote:
+    if: inputs.operation == 'promote'
+    needs: confirm-preprod
+    name: Promote validated preproduction to production
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+    env:
+      RF_BUILD_ENV: production
+      RF_SITE_URL: https://ridersfanatics.com
+      RF_ADS_MODE: live
+      RF_REQUIRE_RECEIPTS: "1"
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Load the validated snapshot
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: validated-preproduction-snapshot
+          path: ${{ runner.temp }}/snapshot
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ needs.confirm-preprod.outputs.run_id }}
+
+      - name: Restore the snapshot
+        run: |
+          set -euo pipefail
+          snapshot="$RUNNER_TEMP/snapshot/validated-preproduction-snapshot.tar"
+          test -s "$snapshot"
+          rm -rf pipeline/data/notion pipeline/data/drive pipeline/assets
+          tar -xf "$snapshot" -C "$GITHUB_WORKSPACE"
+          cp validated-source-sha.txt "$RUNNER_TEMP/validated-source-sha.txt"
 
       - name: Build production
         run: |

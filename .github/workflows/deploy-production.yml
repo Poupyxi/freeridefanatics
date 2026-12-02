@@ -122,6 +122,12 @@ jobs:
           npm run data:sync
           npm test
           npm run build
+          # The Next.js site publishes its images (originals + WebP variants) from out/img, not from
+          # pipeline/assets/img: count what is really uploaded, so the volume guard compares like with like.
+          (cd pipeline && python3 scripts/deployment_health.py create \
+            --riders data/notion/riders.json --drive-manifest data/drive/live-image-manifest.json \
+            --public-image-path ../out/img --output ../data/deployment-health.json)
+          cp data/deployment-health.json out/deployment-health.json
           for f in index.html riders.html standings.html sitemap.xml contact-submit.php notion-data-version.txt drive-images-version.txt deployment-health.json; do test -s "out/$f"; done
           grep -q 'Allow: /' out/robots.txt
           ! grep -q 'noindex' out/index.html

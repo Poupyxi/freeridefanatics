@@ -146,7 +146,7 @@ jobs:
       - name: Build production
         run: |
           set -euo pipefail
-          IMG="assets/img/drive-library assets/img/riders assets/img/riders-action assets/img/equipment assets/img/brands assets/img/competitions assets/img/teams"
+          IMG="assets/img/drive-library assets/img/riders assets/img/riders-action assets/img/equipment assets/img/brands assets/img/competitions assets/img/teams assets/img/team-bikes"
           (cd pipeline && python3 scripts/image_snapshot_hash.py $IMG | diff - data/drive/live-images-version.txt)
           (cd pipeline && python3 scripts/deployment_health.py create \
             --riders data/notion/riders.json --drive-manifest data/drive/live-image-manifest.json \
@@ -165,7 +165,7 @@ jobs:
             --riders data/notion/riders.json --drive-manifest data/drive/live-image-manifest.json \
             --public-image-path ../out/img --output ../data/deployment-health.json)
           cp data/deployment-health.json out/deployment-health.json
-          for f in index.html riders.html standings.html sitemap.xml contact-submit.php notion-data-version.txt drive-images-version.txt deployment-health.json; do test -s "out/$f"; done
+          for f in index.html riders.html standings.html sitemap.php contact-submit.php notion-data-version.txt drive-images-version.txt deployment-health.json; do test -s "out/$f"; done
           grep -q 'Allow: /' out/robots.txt
           ! grep -q 'noindex' out/index.html
           ! test -d out/.git

@@ -18,7 +18,7 @@ import { imageSet } from "../lib/images";
 import { SITE_URL } from "../lib/site";
 import { staticPage } from "../lib/data/static-pages";
 import type { BannerPart, EquipGroupView, EquipItemView, RiderIndex, RiderView } from "../lib/data/rider-view";
-import type { CompetitionCard, CompetitionIndex, CompetitionView, RoundResultRow, RoundResults, RoundTeamRow, StageView } from "../lib/data/competition-view";
+import type { CompetitionCard, CompetitionIndex, CompetitionView, RoundResultRow, RoundResults, RoundTeamRow, StageView, YearShare } from "../lib/data/competition-view";
 
 const out = path.resolve(process.argv[2] ?? "out/data");
 const ridersDir = path.join(out, "riders");
@@ -233,6 +233,13 @@ const fitMeta = (d: string) => (d.length <= 160 ? d : `${d.slice(0, 157).replace
 
 type ProdPage = { title: string; description: string; html: string };
 type ProdPages = { ics?: string; pages: NonNullable<CompetitionView["pages"]>; card?: CompetitionCard };
+/** Partage d'une saison entière depuis le hub (pipeline : static-pages/year-share.json, rempli en préprod seulement). */
+const yearShare = (): YearShare | null => {
+  try {
+    const data = JSON.parse(fs.readFileSync(path.join(process.cwd(), "data/notion/static-pages/year-share.json"), "utf8")) as YearShare;
+    return Object.keys(data).length ? data : null;
+  } catch { return null; }
+};
 const prodPages = (id: string): ProdPages | null => {
   const file = path.join(process.cwd(), "data/notion/competition-pages", `${id}.json`);
   return fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")) as ProdPages) : null;
@@ -330,6 +337,7 @@ const compIndex: CompetitionIndex = {
     const card = prodPages(c.id)?.card;
     return { id: c.id, name: c.name, shortName: c.shortName, sport: c.sport, discipline: c.discipline, season: c.season, logo: c.logo, rounds: getRounds(c).length, riders: sv.men.length + sv.women.length, teams: sv.teams.length, ...(card && { card }) };
   }),
+  ...(yearShare() && { yearShare: yearShare()! }),
 };
 write(path.join(compsDir, "index.json"), compIndex);
 

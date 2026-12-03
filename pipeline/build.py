@@ -2418,6 +2418,7 @@ def ranking_share_assets(riders, competition, prefix, event=None):
         "riders": portraits, "events": events, "eventCard": event_card,
         "competitionCard": competition_card,
         "shareKind": "event" if event else "competition",
+        "brandLogo": f"{prefix}assets/img/brand/freeride-fanatics-{'winter' if competition_is_winter(competition) else 'summer'}.png",
     }
     return (f'<div id="ranking-share-data" hidden data-payload="{esc_attr(json.dumps(payload))}"></div>'
             f'<link rel="stylesheet" href="{prefix}assets/css/ranking-share.css?v=10">'

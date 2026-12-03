@@ -240,6 +240,35 @@ def share_data(document, page_path):
     return f'<div id="ranking-share-data" hidden data-payload="{html_lib.escape(value, quote=True)}"></div>'
 
 
+def year_share_payloads():
+    """Données des boutons « Share season » / « Share calendar » du hub Compétitions (préprod).
+
+    Une entrée par saison et par année, comme les sections du hub de build.py
+    (competition_year_share_payload), avec les chemins d'images ramenés aux routes Next.js."""
+    if not build.IS_PREPROD:
+        return {}
+    logos = build.load_competition_logos()
+    groups = {
+        "summer": [c for c in build.COMPETITIONS if build.competition_is_bike(c) and not build.competition_is_winter(c)],
+        "winter": [c for c in build.COMPETITIONS if build.competition_is_winter(c)],
+    }
+    out = {}
+    for season, competitions in groups.items():
+        winter = season == "winter"
+        page_path = "/winter/competitions.html" if winter else "/competitions.html"
+        prefix = "../" if winter else ""
+        years = sorted({y for c in competitions for y in build.competition_season_years(c)}, reverse=True)
+        for year in years:
+            payload = build.competition_year_share_payload(year, competitions, prefix, winter, logos)
+            payload["logo"] = clean_url(payload.get("logo") or "", page_path)
+            payload["brandLogo"] = payload["logo"]
+            for item in payload.get("seasonCompetitions") or []:
+                if item.get("logo"):
+                    item["logo"] = clean_url(item["logo"], page_path)
+            out.setdefault(season, {})[year] = payload
+    return out
+
+
 def extract(document, page_path):
     """Keep <main> content plus the page title and meta description."""
     main = re.search(r"<main\b[^>]*>(.*)</main>", document, re.S)
@@ -404,6 +433,9 @@ def main():
         rider_seo[rider["slug"]] = {"title": title, "description": description}
     with open(os.path.join(static_dir, "rider-seo.json"), "w", encoding="utf-8") as handle:
         json.dump(rider_seo, handle, ensure_ascii=False)
+    # Partage d'une saison entière depuis le hub Compétitions (vide hors préprod).
+    with open(os.path.join(static_dir, "year-share.json"), "w", encoding="utf-8") as handle:
+        json.dump(year_share_payloads(), handle, ensure_ascii=False)
     for name, (document, page_path) in static_pages.items():
         with open(os.path.join(static_dir, f"{name}.json"), "w", encoding="utf-8") as handle:
             json.dump(extract(document, page_path), handle, ensure_ascii=False)

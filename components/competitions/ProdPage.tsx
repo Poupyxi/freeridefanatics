@@ -1,8 +1,10 @@
 "use client";
 import "@/app/legacy/uci-tour.css";
 import "@/app/legacy/ranking-share.css";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { go } from "@/lib/spa-nav";
+import { hidePastCalendarCtas } from "@/lib/calendar-cta";
+import { mountRankingShare } from "@/lib/ranking-share";
 
 /**
  * Page compétition rendue par build.py (identique à la prod), exportée par
@@ -12,6 +14,10 @@ import { go } from "@/lib/spa-nav";
  */
 export default function ProdPage({ html, competitionId, stagePages = NO_PAGES }: { html: string; competitionId?: string; stagePages?: Record<string, string> }) {
   const root = useRef<HTMLDivElement>(null);
+  // Avant le premier affichage : pas de bouton « Add to calendar » pour une saison terminée.
+  useLayoutEffect(() => {
+    if (root.current) hidePastCalendarCtas(root.current);
+  }, [html]);
   useEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -27,7 +33,7 @@ export default function ProdPage({ html, competitionId, stagePages = NO_PAGES }:
     riderFilters(el, on);
     standings(el, on);
     uciBanner(el, stagePages);
-    cleanups.push(rankingShare(el));
+    cleanups.push(mountRankingShare(el));
 
     // Liens vers les autres vues de la même compétition : navigation sans rechargement.
     if (competitionId) on(el, "click", (e) => {
@@ -180,30 +186,4 @@ function uciBanner(el: HTMLElement, pages: Record<string, string>) {
   s.async = true;
   s.dataset.uciTour = "1";
   document.head.appendChild(s);
-}
-
-type RankingShare = { mount: (root: HTMLElement) => () => void };
-
-/**
- * Boutons « Share » (image de la compétition, de l'épreuve ou du classement) repris de l'ancienne
- * préprod : public/js/ranking-share.js, chargé seulement si build.py a écrit ses données (préprod).
- */
-function rankingShare(el: HTMLElement): () => void {
-  if (!el.querySelector("#ranking-share-data")) return () => {};
-  const w = window as Window & { RFRankingShare?: RankingShare };
-  let unmount: (() => void) | null = null;
-  let active = true;
-  const run = () => { if (active && !unmount && w.RFRankingShare) unmount = w.RFRankingShare.mount(el); };
-  if (w.RFRankingShare) run();
-  else {
-    document.addEventListener("rf-ranking-share-ready", run, { once: true });
-    if (!document.querySelector("script[data-ranking-share]")) {
-      const s = document.createElement("script");
-      s.src = "/js/ranking-share.js";
-      s.async = true;
-      s.dataset.rankingShare = "1";
-      document.head.appendChild(s);
-    }
-  }
-  return () => { active = false; document.removeEventListener("rf-ranking-share-ready", run); unmount?.(); };
 }

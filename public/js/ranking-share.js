@@ -31,6 +31,15 @@
         description:title+'\n'+url,url,cancelled:/cancelled|canceled|annulé/i.test(item.status || '')}];
     });
   }
+  // Date du jour du visiteur (fuseau local) : AAAA-MM-JJ.
+  function localDay(now=new Date()) {
+    const pad=n=>String(n).padStart(2,'0');
+    return now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
+  }
+  // Épreuves dont le dernier jour n'est pas encore passé (end est exclusif) : on n'ajoute pas au calendrier une date passée.
+  function upcomingEvents(events, today=localDay()) {
+    return events.filter(event=>event.end>today);
+  }
   function calendarLinks(event) {
     return {
       google:'https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:event.title,dates:event.start.replace(/-/g,'')+'/'+event.end.replace(/-/g,''),details:event.description,location:event.location}),
@@ -64,7 +73,7 @@
     }
     return /^[A-Z]{2}$/.test(code) ? [...code].map(c => String.fromCodePoint(127397 + c.charCodeAt(0))).join('') : '';
   }
-  if (typeof module !== 'undefined') module.exports = {chunks, handle, flag, socialLinks, eventNation, calendarDate, calendarEvents, calendarLinks, calendarFile};
+  if (typeof module !== 'undefined') module.exports = {chunks, handle, flag, socialLinks, eventNation, calendarDate, calendarEvents, localDay, upcomingEvents, calendarLinks, calendarFile};
   if (typeof document === 'undefined') return;
   // Site Next.js : la page compétition est insérée par React (ProdPage), qui appelle mount(root)
   // à chaque affichage. Le script n'agit donc plus au chargement.
@@ -349,7 +358,8 @@
       else{ctx.fillStyle='#17181b';centered(ctx,String(item.title||'Competition').toUpperCase(),x+width/2,y+18+logoHeight/2+10,width-80,28,800);}
       const textTop=y+18+logoHeight,space=cardHeight-18-logoHeight;
       ctx.fillStyle='#f5f1e9';fit(ctx,String(item.title||'Competition'),x+24,textTop+space*.48,width-48,Math.min(28,space*.32),true);
-      if(item.events){ctx.fillStyle='#a99f94';fit(ctx,plural(item.events,'event').toUpperCase(),x+24,textTop+space*.8,width-48,Math.min(18,space*.2),true);}
+      const details=[item.start?dateRange(item.start,item.end):'',item.events?plural(item.events,'event').toUpperCase():''].filter(Boolean).join(' · ');
+      if(details){ctx.fillStyle='#c9c0b5';fit(ctx,details,x+24,textTop+space*.8,width-48,Math.min(21,space*.22),true);}
     });
     darkFooter(ctx,height,{handle:''});
     return canvas;
@@ -405,8 +415,8 @@
     });
     const calendarItems=isEvent && data.shareKind==='event' ? [{...data.eventCard,name:context.title}]
       : event.name ? [event] : data.competitionCard?.calendar || [];
-    const dated=calendarEvents(calendarItems,context.title,pageUrl);
-    const calendarToggle=el('button','Add to calendar',actions);calendarToggle.type='button';calendarToggle.className='ranking-share-calendar-toggle';calendarToggle.hidden=seasonShare;
+    const allDated=calendarEvents(calendarItems,context.title,pageUrl),dated=upcomingEvents(allDated);
+    const calendarToggle=el('button','Add to calendar',actions);calendarToggle.type='button';calendarToggle.className='ranking-share-calendar-toggle';calendarToggle.hidden=seasonShare||(allDated.length>0&&!dated.length);
     const calendarPanel=el('section','',actions);calendarPanel.id='ranking-share-calendar';calendarPanel.className='ranking-share-calendar';calendarPanel.hidden=true;
     calendarToggle.setAttribute('aria-controls',calendarPanel.id);calendarToggle.setAttribute('aria-expanded','false');
     calendarToggle.onclick=()=>{calendarPanel.hidden=!calendarPanel.hidden;calendarToggle.setAttribute('aria-expanded',String(!calendarPanel.hidden));};
@@ -542,11 +552,28 @@
   // Boutons « Share » de l'ancienne préprod (preprod-old). Le bouton « Add calendar » qui les suivait
   // n'est pas repris : le calendrier a son propre bouton dans la page.
   function mount(root) {
-    const source = root && root.querySelector('#ranking-share-data');
-    if (!source) return function () {};
-    try { data = JSON.parse(source.dataset.payload || '{}'); } catch (_) { return function () {}; }
+    if (!root) return function () {};
+    const source = root.querySelector('#ranking-share-data');
+    const yearHosts = [...root.querySelectorAll('[data-year-share-payload]')];
+    if (!source && !yearHosts.length) return function () {};
+    if (source) { try { data = JSON.parse(source.dataset.payload || '{}'); } catch (_) { return function () {}; } }
     const added = [];
-    if(data.eventCard){
+    // Hub Compétitions : une saison entière (ex. 2027), en image des compétitions suivies ou en calendrier.
+    yearHosts.forEach(host=>{
+      if(host.querySelector('.competition-year-share-trigger'))return;
+      let payload;
+      try{payload=JSON.parse(host.dataset.yearSharePayload || '');}catch(_){return;}
+      const season=el('button','Share season');season.type='button';
+      season.className='ranking-share-trigger competition-year-share-trigger';
+      season.setAttribute('aria-label','Share the '+payload.season+' competitions as an image');
+      season.onclick=()=>{data={...payload,shareKind:'season'};open(null,season);};
+      const calendar=el('button','Share calendar');calendar.type='button';
+      calendar.className='ranking-share-trigger calendar-trigger';
+      calendar.setAttribute('aria-label','Share the '+payload.season+' calendar as an image');
+      calendar.onclick=()=>{data={...payload,shareKind:'year'};open(null,calendar);};
+      host.append(season,calendar);added.push(season,calendar);
+    });
+    if(source && data.eventCard){
       const isCompetition=data.shareKind === 'competition';
       const countHeading=isCompetition ? root.querySelector('#events .section-head h2') : null;
       // Sans calendrier d'épreuves (Coupe du monde UCI : bannière animée), le bouton va sous le titre du hero.

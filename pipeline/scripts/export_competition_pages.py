@@ -218,7 +218,7 @@ SHARE_DATA = re.compile(r'<div id="ranking-share-data" hidden data-payload="([^"
 
 
 def share_data(document, page_path):
-    """Données du bouton « Share » (ranking_share_assets, préprod seulement).
+    """Données du bouton « Share » (ranking_share_assets).
 
     build.py les écrit après </main> : on les reprend dans le contenu exporté, avec les
     chemins d'images (logos, portraits) ramenés aux routes du site Next.js."""
@@ -241,12 +241,10 @@ def share_data(document, page_path):
 
 
 def year_share_payloads():
-    """Données des boutons « Share season » / « Share calendar » du hub Compétitions (préprod).
+    """Données des boutons « Share season » / « Share calendar » du hub Compétitions.
 
     Une entrée par saison et par année, comme les sections du hub de build.py
     (competition_year_share_payload), avec les chemins d'images ramenés aux routes Next.js."""
-    if not build.IS_PREPROD:
-        return {}
     logos = build.load_competition_logos()
     groups = {
         "summer": [c for c in build.COMPETITIONS if build.competition_is_bike(c) and not build.competition_is_winter(c)],
@@ -433,7 +431,7 @@ def main():
         rider_seo[rider["slug"]] = {"title": title, "description": description}
     with open(os.path.join(static_dir, "rider-seo.json"), "w", encoding="utf-8") as handle:
         json.dump(rider_seo, handle, ensure_ascii=False)
-    # Partage d'une saison entière depuis le hub Compétitions (vide hors préprod).
+    # Partage d'une saison entière depuis le hub Compétitions.
     with open(os.path.join(static_dir, "year-share.json"), "w", encoding="utf-8") as handle:
         json.dump(year_share_payloads(), handle, ensure_ascii=False)
     for name, (document, page_path) in static_pages.items():

@@ -358,7 +358,8 @@
       else{ctx.fillStyle='#17181b';centered(ctx,String(item.title||'Competition').toUpperCase(),x+width/2,y+18+logoHeight/2+10,width-80,28,800);}
       const textTop=y+18+logoHeight,space=cardHeight-18-logoHeight;
       ctx.fillStyle='#f5f1e9';fit(ctx,String(item.title||'Competition'),x+24,textTop+space*.48,width-48,Math.min(28,space*.32),true);
-      if(item.events){ctx.fillStyle='#a99f94';fit(ctx,plural(item.events,'event').toUpperCase(),x+24,textTop+space*.8,width-48,Math.min(18,space*.2),true);}
+      const details=[item.start?dateRange(item.start,item.end):'',item.events?plural(item.events,'event').toUpperCase():''].filter(Boolean).join(' · ');
+      if(details){ctx.fillStyle='#c9c0b5';fit(ctx,details,x+24,textTop+space*.8,width-48,Math.min(21,space*.22),true);}
     });
     darkFooter(ctx,height,{handle:''});
     return canvas;

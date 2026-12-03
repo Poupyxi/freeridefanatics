@@ -3244,6 +3244,15 @@ def competition_season_years(competition):
     ))
     return tuple(dict.fromkeys(re.findall(r"\b20\d{2}\b", source)))
 
+def competition_date_span(competition, winter=False):
+    entries = competition_calendar_entries(competition, winter)
+    if not entries:
+        return {"start": "", "end": ""}
+    return {
+        "start": min(entry["start"] for entry in entries).isoformat(),
+        "end": (max(entry["end"] for entry in entries) - dt.timedelta(days=1)).isoformat(),
+    }
+
 def competition_year_share_payload(year, competitions, prefix="", winter=False, logo_assets=None):
     """Build the share/calendar payload for every dated event in one year."""
     year_competitions = [competition for competition in competitions if year in competition_season_years(competition)]
@@ -3270,6 +3279,8 @@ def competition_year_share_payload(year, competitions, prefix="", winter=False, 
                 "title": competition_display_name(competition),
                 "logo": (f"{prefix}{logo['src']}" if (logo := competition_logo(logo_assets, competition)) else ""),
                 "events": len(competition.get("events") or []),
+                # Première et dernière date de la compétition (AAAA-MM-JJ, fin incluse), vides sans date.
+                **competition_date_span(competition, winter),
             }
             for competition in year_competitions
         ],

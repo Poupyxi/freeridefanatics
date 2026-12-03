@@ -46,3 +46,9 @@ assert [item["date"] for item in season["competitionCard"]["calendar"]] == ["202
 export.build.IS_PREPROD = False
 assert export.year_share_payloads() == {}
 print("competition share data: ok")
+
+export.build.IS_PREPROD = True
+export.build.COMPETITIONS[0]["events"] = [{"name": "One", "date": "2027-05-02"}, {"name": "Two", "date": "2027-07-05"}]
+item = export.year_share_payloads()["summer"]["2027"]["seasonCompetitions"][0]
+assert (item["start"], item["end"]) == ("2027-05-02", "2027-07-05"), item
+print("season competition dates: ok")

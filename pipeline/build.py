@@ -2341,9 +2341,7 @@ def red_bull_event_info(event):
     return RED_BULL_CERRO_ABAJO_EVENTS.get(competition_round_slug(event))
 
 def ranking_share_assets(riders, competition, prefix, event=None):
-    """Preview-only sharing: never change or recompute the published ranking."""
-    if not IS_PREPROD:
-        return ""
+    """Share buttons payload (preprod and production): never change or recompute the published ranking."""
     logos = load_competition_logos()
     logo = (competition_event_logo(logos, competition, event) if event
             else competition_logo(logos, competition))
@@ -2418,6 +2416,7 @@ def ranking_share_assets(riders, competition, prefix, event=None):
         "riders": portraits, "events": events, "eventCard": event_card,
         "competitionCard": competition_card,
         "shareKind": "event" if event else "competition",
+        "brandLogo": f"{prefix}assets/img/brand/freeride-fanatics-{'winter' if competition_is_winter(competition) else 'summer'}.png",
     }
     return (f'<div id="ranking-share-data" hidden data-payload="{esc_attr(json.dumps(payload))}"></div>'
             f'<link rel="stylesheet" href="{prefix}assets/css/ranking-share.css?v=10">'
@@ -3243,6 +3242,15 @@ def competition_season_years(competition):
     ))
     return tuple(dict.fromkeys(re.findall(r"\b20\d{2}\b", source)))
 
+def competition_date_span(competition, winter=False):
+    entries = competition_calendar_entries(competition, winter)
+    if not entries:
+        return {"start": "", "end": ""}
+    return {
+        "start": min(entry["start"] for entry in entries).isoformat(),
+        "end": (max(entry["end"] for entry in entries) - dt.timedelta(days=1)).isoformat(),
+    }
+
 def competition_year_share_payload(year, competitions, prefix="", winter=False, logo_assets=None):
     """Build the share/calendar payload for every dated event in one year."""
     year_competitions = [competition for competition in competitions if year in competition_season_years(competition)]
@@ -3269,6 +3277,8 @@ def competition_year_share_payload(year, competitions, prefix="", winter=False, 
                 "title": competition_display_name(competition),
                 "logo": (f"{prefix}{logo['src']}" if (logo := competition_logo(logo_assets, competition)) else ""),
                 "events": len(competition.get("events") or []),
+                # Première et dernière date de la compétition (AAAA-MM-JJ, fin incluse), vides sans date.
+                **competition_date_span(competition, winter),
             }
             for competition in year_competitions
         ],
@@ -3372,7 +3382,7 @@ def build_competitions_hub(riders, competitions=None, winter=False):
     )
     year_sections = "".join(
         f'''<section class="competition-year-section" id="season-{year}" aria-labelledby="season-{year}-title">
-          <div class="competition-year-heading"><div><span class="label">Season</span><h2 id="season-{year}-title">{year}</h2></div><div class="competition-year-actions"><span>{len(cards_by_year.get(year, []))} competition{'s' if len(cards_by_year.get(year, [])) != 1 else ''}</span>{f'<span data-year-share-payload="{esc_attr(json.dumps(competition_year_share_payload(year, competitions, prefix, winter, competition_logos)))}"></span>' if IS_PREPROD else ''}</div></div>
+          <div class="competition-year-heading"><div><span class="label">Season</span><h2 id="season-{year}-title">{year}</h2></div><div class="competition-year-actions"><span>{len(cards_by_year.get(year, []))} competition{'s' if len(cards_by_year.get(year, [])) != 1 else ''}</span>{f'<span data-year-share-payload="{esc_attr(json.dumps(competition_year_share_payload(year, competitions, prefix, winter, competition_logos)))}"></span>'}</div></div>
           <div class="competition-grid">{"".join(cards_by_year.get(year, []))}</div>
         </section>'''
         for year in competition_years
@@ -3384,7 +3394,7 @@ def build_competitions_hub(riders, competitions=None, winter=False):
     html += f'''<main>
 <section class="section competitions-list"><div class="wrap"><div class="section-head"><div><span class="label">All competitions</span><h1 class="competition-hub-title">Choose a season.</h1><p class="competition-hub-summary">Browse only competitions and seasons currently recorded in the RidersFanatics database.</p></div><span class="see-all">{len(competitions)} competition series currently tracked here</span></div>{year_sections}{collection_section}</div></section>
 </main>'''
-    if IS_PREPROD and competition_years:
+    if competition_years:
         empty_share_payload = {"title": "Competitions", "riders": {}, "events": {}, "shareKind": "year"}
         html += (f'<div id="ranking-share-data" hidden data-payload="{esc_attr(json.dumps(empty_share_payload))}"></div>'
                  f'<link rel="stylesheet" href="{prefix}assets/css/ranking-share.css?v=11">'
@@ -3743,9 +3753,16 @@ def build_competition_detail(riders, competition, winter=False):
             f'<span><strong>{int(edition_count)}</strong> edition{"s" if int(edition_count) != 1 else ""}</span>'
         )
     season_meta = f'<div class="competition-season-meta">{"".join(season_meta_items)}</div>'
-    calendar_event_count = len(competition_calendar_entries(competition, winter))
+    calendar_entries = competition_calendar_entries(competition, winter)
+    calendar_event_count = len(calendar_entries)
+    # Dernier jour couvert par le calendrier (inclus) : le site masque le bouton
+    # côté navigateur une fois cette date passée, pour rester juste sans rebuild.
+    calendar_last_day = (
+        max(entry["end"] for entry in calendar_entries) - dt.timedelta(days=1)
+        if calendar_entries else None
+    )
     calendar_cta = (
-        f'<div class="season-calendar-cta"><a class="btn btn-solid" '
+        f'<div class="season-calendar-cta" data-calendar-end="{calendar_last_day.isoformat()}"><a class="btn btn-solid" '
         f'href="{competition["id"]}/season.ics" download>'
         f'Add full season to calendar <span aria-hidden="true">＋</span></a>'
         f'<small>{calendar_event_count} dated event'

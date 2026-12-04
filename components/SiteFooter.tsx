@@ -2,6 +2,8 @@ import Link from "next/link";
 import fs from "node:fs";
 import path from "node:path";
 import ConsentLink from "./ConsentLink";
+import SocialIcon from "./SocialIcon";
+import { SOCIAL_LINKS } from "@/lib/site";
 
 function lastUpdated(): { iso: string; label: string } {
   let d = new Date();
@@ -36,6 +38,15 @@ export default function SiteFooter() {
           <Link href="/privacy">Privacy</Link>
           <ConsentLink className="footer-consent-link" />
         </nav>
+        <ul className="footer-social" aria-label="RidersFanatics on social media">
+          {SOCIAL_LINKS.map((s) => (
+            <li key={s.id}>
+              <a href={s.url} target="_blank" rel="noopener" aria-label={s.label} title={s.label}>
+                <SocialIcon id={s.id} />
+              </a>
+            </li>
+          ))}
+        </ul>
         <span className="footer-copy">&copy; {new Date().getFullYear()} RidersFanatics</span>
       </div>
       <div className="wrap footer-updated">Last updated <time dateTime={u.iso}>{u.label}</time></div>

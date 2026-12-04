@@ -1,48 +1,37 @@
 # CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+`README.md` (in French) has the full details; this is the short version.
 
 ## What this is
 
-RidersFanatics (ridersfanatics.com): a static site tracking pro riders' equipment setups, results and standings (UCI MTB World Cup DH and other bike competitions, plus a winter ski/snowboard section), with affiliate "Shop" links. There is no framework and no package.json: Python generators write committed HTML into the repo root, and vanilla JS in `assets/js/` adds interactivity. Docs and many UI strings are in French.
+RidersFanatics (ridersfanatics.com): tracks pro riders' equipment setups, results and standings (UCI MTB World Cup DH and other bike competitions, plus a winter ski/snowboard section), with affiliate "Shop" links. Since 2 Dec 2026 the site is a **Next.js** app (App Router, TypeScript) exported as static HTML (`out/`) and uploaded by SFTP to OVH shared hosting, plus a few PHP files. A Python pipeline (`pipeline/`) syncs the data and images. Docs and many UI strings are in French.
 
 ## Commands
 
 ```bash
-python3 build.py                 # full build: core, rider, competition, equipment, team pages, then runs build_seo_guides.py last
-python3 build_seo_guides.py      # only localized guides (guides/<lang>/), sitemap.xml, robots.txt
-python3 optimize_images.py       # responsive WebP variants + intrinsic image dimensions
-python3 import_images.py --report|--force|--no-build   # match/resize a local copy of the Drive image library
-python3 -m http.server 8123      # preview locally (see .claude/launch.json)
+npm ci
+npm run dev           # development server
+npm run build         # next build + data:export + scripts/postbuild.mjs -> out/
+npm run lint && npm run typecheck && npm test   # what CI runs (vitest, tests/*.test.ts)
+npm run serve         # serve out/ with PHP (rider.php / competition.php need it)
+npm run data:sync     # copy pipeline/ outputs to data/notion + public/img
 ```
 
-Tests are standalone scripts (mostly `unittest` run via `__main__`), not a pytest suite. Run one at a time:
-
-```bash
-python3 tests/result_status_logic.py
-node tests/footer-ad.test.js                 # pure Node (vm sandbox), no deps
-RF_TEST_URL=http://127.0.0.1:8786 node tests/ranking-share-browser.test.js   # Playwright; needs a preprod build being served
-```
-
-Some tests (e.g. `tests/ad_preview.py`, `tests/environment_visibility.py`, `tests/seo_ctr_contract.py`) inspect generated output and must run *after* `python3 build.py`, and some expect a preprod build. The authoritative list and order of checks is in `.github/workflows/deploy-preprod-ovh.yml` and `deploy-ovh.yml`; mirror those when validating a change. Test files import `build.py` / `scripts/*.py` via `importlib` from the repo root.
-
-## Build configuration (env vars read by build.py)
-
-- `RF_BUILD_ENV=production|preprod` (default production). Preprod also includes `draft` competitions from `data/competitions.json`, adds `noindex`, writes a blocking `robots.txt`, disables Brevo signup, omits the PHP contact endpoint, and forces the ad *preview* slot.
-- `RF_DATA_SOURCE=google|notion` and `RF_DATA_PATH` (default `data/riders.json`); `RF_COMPETITIONS_PATH`. Deployments use `notion` with `data/notion/riders.json` and `data/notion/competitions.json` (produced by `scripts/sync_notion.py`, which needs `NOTION_TOKEN`).
-- `RF_SITE_URL`, `RF_ENABLE_WINTER`, `RF_ADS_MODE=live` (+ `RF_ADS_CLIENT`, `RF_ADS_SLOT`), `RF_SKIP_IMAGE_OPTIMIZER=1`, `RF_TODAY` (pin "today" for season logic).
+Python pipeline (Python 3.12, run from `pipeline/`): `python3 scripts/sync_notion.py` (needs `NOTION_TOKEN`), `scripts/sync_drive_images.py`, `scripts/sync_drive_logos.py`, `import_images.py --force --no-build`. Its tests are standalone scripts run by CI: `python3 tests/<name>.py`.
 
 ## Architecture
 
-- **Data sources (both read-only):** Notion is the only source of structured rider, result, competition and equipment data (`scripts/sync_notion.py`; the public API queries data sources, so UI-view filters are re-implemented there). Google Drive is the only source of images (`scripts/sync_drive_images.py`, `scripts/sync_drive_logos.py`, then `import_images.py`). `sync.py` (Google Sheets) is a legacy local utility, never used by deployments.
-- **Generator:** `build.py` (~6k lines, entry `main()`) holds all page builders (`build_rider_page`, `build_competition_*`, `build_standings`, `build_equipment_*`, `build_team_*`, winter variants…). Generated outputs are committed: `index.html`, `riders.html`, `riders/`, `equipment*`, `competitions*`, `standings.html`, `guides/`, `sitemap.xml`. Never hand-edit them; change `build.py` / data and rebuild.
-- **Validation:** `validate.py` holds the scoring ladders; men and women use **different points ladders** diverging below 6th, so always derive positions/points with the right one. `scripts/validate_rider_snapshot.py` and `scripts/validate_notion_snapshot.py` gate a snapshot before publication. Participation status is explicit: DNS is not a participation; DNF and DSQ are, even with no time.
-- **Matching keys:** riders' equipment and photos are keyed on the Instagram handle in the rider data; equipment images are named from the product (`assets/img/equipment/{cat}-{brand}-{model}.jpg`). `normalization.py` normalizes names.
-- **i18n:** `assets/i18n/*.json` catalogs (built/normalized by `scripts/build_i18n_catalogs.py`, `scripts/normalize_i18n_catalogs.py`); localized guides under `guides/<lang>/`.
-- **Ads:** single manual responsive slot (`assets/js/footer-ad.js`), consent-gated via a certified TCF CMP; never loads AdSense without explicit consent. See `ADVERTISING.md` before touching ads.
+- **Data sources (both read-only):** Notion is the only source of structured rider, result, competition and equipment data; Google Drive is the only source of images. Snapshots land in `pipeline/data/notion` and `pipeline/assets/img` (gitignored), then `npm run data:sync` copies them. Without a snapshot the site falls back to the committed `data/riders.json` / `data/competitions.json`.
+- **Pages:** `app/` (routes), `components/` (UI), `lib/domain/` (ladders, results, standings, equipment), `lib/view/` (serialisable data for client components).
+- **Dynamic pages are not generated:** `/riders/<slug>` and `/competitions/<id>…` are served by `public/rider.php` / `competition.php` (shared logic in `_rf.php`), which fill `riders/template.html` / `competitions/template.html` from the JSON written by `scripts/export-data.ts`. CI asserts no per-rider or per-competition HTML is exported.
+- **Scoring:** `lib/domain/ladders.ts` (port of `pipeline/validate.py`). Men and women use **different points ladders** diverging below 6th. Participation is explicit: DNS is not a participation; DNF and DSQ are, even with no time. Results logic (Qualifier/Final phases) is in `lib/domain/results.ts`.
+- **Matching keys:** riders' equipment and photos are keyed on the Instagram handle; equipment image slugs come from `pipeline/build.py` (`canonical_equipment_product`, `equip_image_slug`), which is kept only for these helpers used by `import_images.py`. It is no longer a page generator.
+- **Ads:** single manual responsive slot (`components/FooterAd.tsx`, `lib/ads.ts`), consent-gated via a certified TCF CMP; never loads AdSense without explicit consent. Read `ADVERTISING.md` before touching ads.
+- **Build env vars:** `RF_BUILD_ENV=production|preprod` (preprod adds noindex, a blocking robots.txt, Basic Auth in `.htaccess`, no contact PHP), `RF_SITE_URL`, `RF_DATA_PATH`, `RF_COMPETITIONS_PATH`, `RF_ADS_MODE=live` (+ `RF_ADS_CLIENT`, `RF_ADS_SLOT`), `RF_REQUIRE_RECEIPTS=1`.
 
-## Deployment (OVH shared hosting via SFTP)
+## Branches and deployment
 
-- Pushes to the `preprod` branch, a weekly schedule (Monday 05:00 UTC) and manual "Run workflow" dispatches of `deploy-preprod.yml` rebuild the protected preview at `https://preprod.ridersfanatics.com` (Basic Auth, `deploy/preprod.htaccess`). Each updater restores the other source from the last complete validated snapshot; an invalid source never replaces the last good preview.
-- Production (`/home/ridersi/www`) is **never** deployed by push or timer: `deploy-ovh.yml` ("Preprod to Prod") is manual `workflow_dispatch` that promotes the exact validated preprod revision + data + image snapshot, or restores a checksum-verified snapshot. On PRs to `main` it only runs validation. The preprod remote dir must never be the production path.
-- `deploy/` VPS/systemd/nginx files are legacy and not part of the active architecture.
+- Changes go through a PR to `preprod`, then an "Align main with preprod" PR to `main`. Branch protection requires the CI check (`Validate preproduction change` / `Validate production change`).
+- `deploy-preprod.yml` ("Update Preprod"): push to `preprod`, weekly (Monday 05:00 UTC) or "Run workflow". Rebuilds the protected preview `https://preprod.ridersfanatics.com`. Never touches production.
+- `deploy-production.yml` ("Preprod to Prod"): manual only. `promote` publishes the exact revision and data snapshot validated on preprod to `/home/ridersi/www`; `restore` re-publishes a retained rollback build. Production is never deployed by a push or a timer.

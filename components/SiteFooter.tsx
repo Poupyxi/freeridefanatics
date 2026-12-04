@@ -2,6 +2,8 @@ import Link from "next/link";
 import fs from "node:fs";
 import path from "node:path";
 import ConsentLink from "./ConsentLink";
+import SocialIcon from "./SocialIcon";
+import { SOCIAL_LINKS } from "@/lib/site";
 
 function lastUpdated(): { iso: string; label: string } {
   let d = new Date();
@@ -26,6 +28,15 @@ export default function SiteFooter() {
           </span>
           RIDERSFANATICS
         </Link>
+        <ul className="footer-social" aria-label="RidersFanatics on social media">
+          {SOCIAL_LINKS.map((s) => (
+            <li key={s.id}>
+              <a href={s.url} target="_blank" rel="noopener" aria-label={s.label} title={s.label}>
+                <SocialIcon id={s.id} />
+              </a>
+            </li>
+          ))}
+        </ul>
         {/* Mêmes liens que le pied de page de la prod (Brands n'existe qu'en été). */}
         <nav className="footer-links" aria-label="Footer navigation">
           <Link href="/competitions">Competitions</Link>

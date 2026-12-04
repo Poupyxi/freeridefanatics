@@ -1,5 +1,7 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import "@/app/legacy/ranking-share.css";
+import { mountRankingShare } from "@/lib/ranking-share";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useJson } from "@/lib/use-json";
 import type { CompetitionIndex } from "@/lib/data/competition-view";
@@ -46,8 +48,13 @@ export default function Hub() {
   const sections = years.filter((y) => year === "all" || y === year)
     .map((y) => ({ year: y, items: shown.filter((c) => yearsOf(c).includes(y)).sort(byProdOrder) }))
     .filter((x) => x.items.length);
+  // « Share season » / « Share calendar » d'une année entière (préprod : données présentes seulement là).
+  const yearShare = idx.status === "ready" ? idx.data.yearShare?.[season === "winter" ? "winter" : "summer"] : undefined;
+  const sharedYears = sections.filter((x) => yearShare?.[x.year]).map((x) => x.year).join(",");
+  const root = useRef<HTMLElement>(null);
+  useEffect(() => (root.current && sharedYears ? mountRankingShare(root.current) : undefined), [sharedYears]);
   return (
-    <section className="section competitions-list">
+    <section className="section competitions-list" ref={root}>
       <div className="wrap">
         {/* Mêmes textes que la prod (build_competitions_hub). */}
         <div className="section-head">
@@ -70,7 +77,7 @@ export default function Hub() {
         {idx.status === "error" && <p className="data-note">Competitions could not be loaded. Please retry.</p>}
         {sections.map(({ year: y, items }) => (
           <section className="competition-year-section" id={`season-${y}`} aria-labelledby={`season-${y}-title`} key={y}>
-            <div className="competition-year-heading"><div><span className="label">Season</span><h2 id={`season-${y}-title`}>{y}</h2></div><div className="competition-year-actions"><span>{items.length} {items.length === 1 ? "competition" : "competitions"}</span></div></div>
+            <div className="competition-year-heading"><div><span className="label">Season</span><h2 id={`season-${y}-title`}>{y}</h2></div><div className="competition-year-actions"><span>{items.length} {items.length === 1 ? "competition" : "competitions"}</span>{yearShare?.[y] ? <span data-year-share-payload={JSON.stringify(yearShare[y])} /> : null}</div></div>
             <div className="competition-grid">
               {items.map((c) => (
                 <article className={c.logo ? "competition-card has-logo" : "competition-card"} key={c.id}>

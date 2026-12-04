@@ -1,7 +1,10 @@
 "use client";
 import "@/app/legacy/uci-tour.css";
-import { useEffect, useRef } from "react";
+import "@/app/legacy/ranking-share.css";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { go } from "@/lib/spa-nav";
+import { hidePastCalendarCtas } from "@/lib/calendar-cta";
+import { mountRankingShare } from "@/lib/ranking-share";
 
 /**
  * Page compétition rendue par build.py (identique à la prod), exportée par
@@ -11,6 +14,10 @@ import { go } from "@/lib/spa-nav";
  */
 export default function ProdPage({ html, competitionId, stagePages = NO_PAGES }: { html: string; competitionId?: string; stagePages?: Record<string, string> }) {
   const root = useRef<HTMLDivElement>(null);
+  // Avant le premier affichage : pas de bouton « Add to calendar » pour une saison terminée.
+  useLayoutEffect(() => {
+    if (root.current) hidePastCalendarCtas(root.current);
+  }, [html]);
   useEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -26,6 +33,7 @@ export default function ProdPage({ html, competitionId, stagePages = NO_PAGES }:
     riderFilters(el, on);
     standings(el, on);
     uciBanner(el, stagePages);
+    cleanups.push(mountRankingShare(el));
 
     // Liens vers les autres vues de la même compétition : navigation sans rechargement.
     if (competitionId) on(el, "click", (e) => {

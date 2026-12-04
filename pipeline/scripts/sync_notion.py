@@ -572,6 +572,23 @@ def competition_id(name: str) -> str:
     }.get(slug, slug)
 
 
+def is_bike_event(name: str) -> bool:
+    """A bike stage by its name ("Natural selection Bike - 2027") or link (".../nst-bike")."""
+    words = re.sub(r"[^a-z0-9]+", " ", (name or "").casefold()).split()
+    return bool({"bike", "mtb", "vtt"} & set(words))
+
+
+def is_downhill_discipline(name) -> bool:
+    words = re.sub(r"[^a-z0-9]+", " ", (name or "").casefold()).split()
+    return "downhill" in words
+
+
+def bike_series_name(name: str) -> str:
+    """"Natural selection - 2027" -> "Natural selection Bike - 2027"."""
+    base, separator, year = name.rpartition(" - ")
+    return f"{base} Bike - {year}" if separator else f"{name} Bike"
+
+
 def competition_year(name: str, event_records: list[dict]) -> int:
     """Use the event year when a Notion season name does not include one."""
     event_years = sorted({
@@ -671,6 +688,31 @@ def export(client: Notion):
         for item in pages["events"] if page_id(item.get("id")) in event_seasons
     }
 
+    # Bike stages of a winter season: named "... Bike ..." or linking to a bike page
+    # (Natural Selection's Super Session points to naturalselectiontour.com/nst-bike).
+    # Each event's sport comes from its own "Discipline" relation (the Discipline
+    # table's "Sélectionner": Bike / Ski / Snowboard). Events not yet tagged fall
+    # back to their name or link ("... Bike ...", ".../nst-bike").
+    discipline_kinds = {
+        page_id(item.get("id")): (scalar_value(item, "Sélectionner") or "").strip().casefold()
+        for item in pages["disciplines"]
+    }
+
+    def event_is_bike(item):
+        kinds = {discipline_kinds.get(identifier) for identifier in list_value(item, "Discipline", "Disciplines")}
+        kinds.discard(None)
+        kinds.discard("")
+        if kinds:
+            return "bike" in kinds
+        return (is_bike_event(scalar_value(item, "Name competition") or "")
+                or is_bike_event(scalar_value(item, "Link") or ""))
+
+    bike_event_ids = {
+        page_id(item.get("id"))
+        for item in pages["events"]
+        if page_id(item.get("id")) in events and event_is_bike(item)
+    }
+
     # Cerro Abajo has one parent Event relation for three city stops.  The
     # Race titles are the authoritative stage names, so expose one synthetic
     # event record per city while leaving the Notion source read-only.
@@ -716,6 +758,29 @@ def export(client: Notion):
         season_event_ids = [event_id for event_id in season_event_ids if event_id not in stage_parent_ids]
         event_records = [events[event_id] for event_id in season_event_ids if event_id in events]
         sport, discipline = season_sport_and_discipline(season.get("disciplines") or [])
+        # A winter season can also hold a bike event (Natural Selection: Bike, Ski,
+        # Snowboard). The site files a competition under Summer or Winter as a whole,
+        # so the bike events become their own Summer series next to the winter one.
+        bike_ids = [event_id for event_id in season_event_ids if event_id in events and event_id in bike_event_ids]
+        bike_records = [events[event_id] for event_id in bike_ids]
+        if sport in {"Ski", "Snowboard"} and bike_records:
+            event_records = [events[event_id] for event_id in season_event_ids
+                             if event_id in events and event_id not in bike_event_ids]
+            bike_name = bike_series_name(season["name"])
+            competition_catalog["series"].append({
+                "id": competition_id(bike_name),
+                "name": bike_name,
+                "short_name": season_short_name(bike_name),
+                "sport": "Mountain bike",
+                "discipline": "Freeride",
+                "season": competition_year(season["name"], bike_records),
+                "status": "published",
+                "notion_page_id": identifier,
+                "logo_key": competition_id(season["name"]),
+                "instagram": season.get("instagram"),
+                "edition_count": season.get("edition_count"),
+                "events": sorted(bike_records, key=lambda event: (event["date"], event["name"])),
+            })
         competition_catalog["series"].append({
             "id": competition_id(season["name"]),
             "name": season["name"],
@@ -730,6 +795,17 @@ def export(client: Notion):
             "events": sorted(event_records, key=lambda event: (event["date"], event["name"])),
         })
 
+    # The Race table replaced its "Type" select with a "Discipline" relation to
+    # the Discipline table ("Bike Downhill"). Accept either, so an older
+    # snapshot and the current schema both keep their downhill races.
+    def race_is_downhill(item):
+        if scalar_value(item, "Type") == "Downhill":
+            return True
+        return any(
+            is_downhill_discipline(disciplines.get(identifier))
+            for identifier in list_value(item, "Discipline", "Disciplines")
+        )
+
     races = {}
     for item in pages["races"]:
         race_id = page_id(item.get("id"))
@@ -740,7 +816,7 @@ def export(client: Notion):
         # The Race database now exposes explicit English property names. Keep
         # the former names as a fallback so an older snapshot still exports.
         phase = scalar_value(item, "Stage", "Sélectionner")
-        if season_id and scalar_value(item, "Type") == "Downhill":
+        if season_id and race_is_downhill(item):
             races[page_id(item.get("id"))] = {
                 "event": events[event_id]["name"],
                 "date": events[event_id]["date"],

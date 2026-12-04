@@ -5,7 +5,6 @@ import Picture from "./Picture";
 import ZoomImage from "./ZoomImage";
 import dynamic from "next/dynamic";
 import { useJson } from "@/lib/use-json";
-import { IS_PREPROD_CLIENT } from "@/lib/site-public";
 import RiderGlassMenu, { type NavEntry } from "./riders/RiderGlassMenu";
 import mobile from "./riders/RiderMobile.module.css";
 import BikeBuild from "./riders/BikeBuild";
@@ -127,8 +126,8 @@ export default function RiderProfile({ slug }: { slug: string | null }) {
                 </ul>
               </div>
             ) : <ul className="rider-bio rider-bio-legacy">{r.achievements.map((g, i) => <li key={i}>{g.label}</li>)}</ul>)}
-            {/* Comme l'original : le partage « bike check » n'existe qu'en préproduction. */}
-            {IS_PREPROD_CLIENT && <div style={{ marginTop: 16 }}>
+            {/* Partage « bike check » : préproduction et production. */}
+            <div style={{ marginTop: 16 }}>
               <ShareDialog
                 label="Share bike check"
                 filename={`${r.slug}-bike-check.png`}
@@ -140,7 +139,7 @@ export default function RiderProfile({ slug }: { slug: string | null }) {
                   rows: r.flat.slice(0, 12).map((e) => ({ left: e.label, sub: e.category })),
                 }}
               />
-            </div>}
+            </div>
           </div>
         </div>
 

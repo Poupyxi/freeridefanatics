@@ -4,8 +4,6 @@
 
 Un seul emplacement responsive, identifié comme aperçu, est placé après le contenu et avant le pied de page, notamment sur les Bike Checks. Aucun popup, aucune surimpression, aucun script publicitaire, cookie publicitaire ou impression AdSense dans ce mode. La préproduction force toujours cet aperçu, même si RF_ADS_MODE=live. Le refus des traceurs ne bloque pas le contenu.
 
-La copie locale historique contient des modifications non enregistrées et n'a pas été écrasée. Cette évolution part de la branche preprod distante, dans une copie de travail isolée.
-
 ## Activation ultérieure des annonces réelles
 
 Aucun déploiement de production n'est effectué par cette modification. Une promotion explicite et une configuration du processus de construction de production seront nécessaires.
@@ -25,9 +23,7 @@ Tester sur le domaine approuvé : avant choix, refus, acceptation, retrait, rech
 
 ## Vérifications
 
-`node tests/footer-ad.test.js` teste l'absence de requête sans consentement, le refus, les restrictions, le chargement différé unique, le retrait et l'isolation de la préproduction.
-
-Après construction préproduction : `python3 tests/ad_preview.py` inspecte toutes les pages, y compris les anciennes pages statiques. Les deux contrôles sont intégrés au workflow préproduction.
+Le chargeur est dans `lib/ads.ts` et l'emplacement dans `components/FooterAd.tsx`. `npm test` (`tests/ads.test.ts`) vérifie le refus sans CMP ou sans consentement complet, le consentement Google (755) et les finalités requises, les restrictions éditeur, ainsi que les hôtes et identifiants.
 
 Références :
 - https://support.google.com/adsense/answer/13554116?hl=fr

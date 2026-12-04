@@ -28,6 +28,15 @@ export default function SiteFooter() {
           </span>
           RIDERSFANATICS
         </Link>
+        <ul className="footer-social" aria-label="RidersFanatics on social media">
+          {SOCIAL_LINKS.map((s) => (
+            <li key={s.id}>
+              <a href={s.url} target="_blank" rel="noopener" aria-label={s.label} title={s.label}>
+                <SocialIcon id={s.id} />
+              </a>
+            </li>
+          ))}
+        </ul>
         {/* Mêmes liens que le pied de page de la prod (Brands n'existe qu'en été). */}
         <nav className="footer-links" aria-label="Footer navigation">
           <Link href="/competitions">Competitions</Link>
@@ -38,15 +47,6 @@ export default function SiteFooter() {
           <Link href="/privacy">Privacy</Link>
           <ConsentLink className="footer-consent-link" />
         </nav>
-        <ul className="footer-social" aria-label="RidersFanatics on social media">
-          {SOCIAL_LINKS.map((s) => (
-            <li key={s.id}>
-              <a href={s.url} target="_blank" rel="noopener" aria-label={s.label} title={s.label}>
-                <SocialIcon id={s.id} />
-              </a>
-            </li>
-          ))}
-        </ul>
         <span className="footer-copy">&copy; {new Date().getFullYear()} RidersFanatics</span>
       </div>
       <div className="wrap footer-updated">Last updated <time dateTime={u.iso}>{u.label}</time></div>

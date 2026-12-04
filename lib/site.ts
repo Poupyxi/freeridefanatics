@@ -11,3 +11,11 @@ export const ADS_CLIENT = process.env.RF_ADS_CLIENT ?? "ca-pub-6372404738608947"
 export const ADS_SLOT = process.env.RF_ADS_SLOT ?? "7556439197";
 export const GTM_ID = "GTM-K5JPKT2K";
 export const FUNDING_CHOICES_SRC = "https://fundingchoicesmessages.google.com/i/pub-6372404738608947?ers=1";
+
+// Comptes officiels affichés dans le pied de page.
+export const SOCIAL_LINKS = [
+  { id: "instagram", label: "Instagram", url: "https://www.instagram.com/ridersfanatics/" },
+  { id: "youtube", label: "YouTube", url: "https://www.youtube.com/@RidersFanatics" },
+  { id: "tiktok", label: "TikTok", url: "https://www.tiktok.com/@ridersfanatics" },
+  { id: "facebook", label: "Facebook", url: "https://www.facebook.com/profile.php?id=61597003508524" },
+] as const;

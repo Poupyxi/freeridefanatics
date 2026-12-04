@@ -15,7 +15,7 @@ export const FUNDING_CHOICES_SRC = "https://fundingchoicesmessages.google.com/i/
 // Comptes officiels affichés dans le pied de page.
 export const SOCIAL_LINKS = [
   { id: "instagram", label: "Instagram", url: "https://www.instagram.com/ridersfanatics/" },
-  { id: "youtube", label: "YouTube", url: "https://www.youtube.com/channel/UCGhBFHd5sEUrKATCLLqpoSQ" },
+  { id: "youtube", label: "YouTube", url: "https://www.youtube.com/@RidersFanatics" },
   { id: "tiktok", label: "TikTok", url: "https://www.tiktok.com/@ridersfanatics" },
-  { id: "facebook", label: "Facebook", url: "https://www.facebook.com/1494188107118489" },
+  { id: "facebook", label: "Facebook", url: "https://www.facebook.com/profile.php?id=61597003508524" },
 ] as const;

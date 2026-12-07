@@ -9,6 +9,7 @@ import { getCompetitions, getRoundResults, getRounds } from "../lib/domain/compe
 import { standingsView } from "../lib/view/standings";
 import { canonicalProduct, categorySlug, equipmentImage, getCategories, prettifyCategory } from "../lib/domain/equipment";
 import { normText } from "../lib/domain/text";
+import { fixHeading, fixRepeatedYear, roundTitle } from "../lib/domain/seo-title";
 import { palmares } from "../lib/domain/palmares";
 import { currentTeam, teamBikes } from "../lib/domain/team-bike";
 import { teamLogo } from "../lib/domain/team-logo";
@@ -18,6 +19,7 @@ import { imageSet } from "../lib/images";
 import { SITE_URL } from "../lib/site";
 import { staticPage } from "../lib/data/static-pages";
 import type { BannerPart, EquipGroupView, EquipItemView, RiderIndex, RiderView } from "../lib/data/rider-view";
+import type { SitemapEntry, SitemapSection } from "../lib/data/sitemap";
 import type { CompetitionCard, CompetitionIndex, CompetitionView, RoundResultRow, RoundResults, RoundTeamRow, StageView, YearShare } from "../lib/data/competition-view";
 
 const out = path.resolve(process.argv[2] ?? "out/data");
@@ -250,6 +252,7 @@ const compsDir = path.join(out, "competitions");
 fs.rmSync(compsDir, { recursive: true, force: true });
 fs.mkdirSync(compsDir, { recursive: true });
 const competitions = getCompetitions();
+const seoTitles: { page: string; title: string }[] = [];
 for (const c of competitions) {
   const rounds = getRounds(c);
   type Entry = ReturnType<typeof getRoundResults>[number];
@@ -312,7 +315,6 @@ for (const c of competitions) {
   // Pages de la prod (build.py) exportées par pipeline/scripts/export_competition_pages.py : même rendu que la prod.
   const prod = prodPages(c.id);
   if (prod) {
-    view.pages = prod.pages;
     const seo = (x: ProdPage) => ({ title: x.title.replace(/\s*\|\s*RidersFanatics\s*$/, ""), description: x.description, absolute: !/\|\s*RidersFanatics\s*$/.test(x.title) });
     view.seo = {
       ...view.seo,
@@ -321,6 +323,27 @@ for (const c of competitions) {
       ...(prod.pages.standings ? { standings: seo(prod.pages.standings) } : {}),
       ...Object.fromEntries(Object.entries(prod.pages.rounds).map(([slug, x]) => [`round:${slug}`, seo(x)])),
     };
+    // Titres de build.py : année en double, manches sans leur nom, « UCI Downhill » sur du ski (voir seo-title.ts).
+    const uciDownhill = /\buci\b/i.test(c.name) && /downhill/i.test(c.discipline ?? "");
+    const heading = (html: string) => html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1]?.replace(/<[^>]+>/g, "").trim() ?? "";
+    for (const [key, value] of Object.entries(view.seo)) {
+      const slug = key.startsWith("round:") ? key.slice(6) : null;
+      const page = slug ? prod.pages.rounds[slug] : null;
+      const event = slug ? (rounds.find((x) => x.slug === slug)?.name ?? (page ? heading(page.html) : "")) : "";
+      view.seo[key] = {
+        ...value,
+        title: slug ? roundTitle(value.title, { series: c.name, season: c.season, event }, uciDownhill) : fixRepeatedYear(value.title),
+        description: fixRepeatedYear(value.description),
+      };
+    }
+    const fixPage = (x: ProdPage): ProdPage => ({ ...x, html: fixHeading(x.html) });
+    view.pages = {
+      ...prod.pages,
+      season: fixPage(prod.pages.season), riders: fixPage(prod.pages.riders),
+      ...(prod.pages.standings ? { standings: fixPage(prod.pages.standings) } : {}),
+      rounds: Object.fromEntries(Object.entries(prod.pages.rounds).map(([slug, x]) => [slug, fixPage(x)])),
+    };
+    seoTitles.push(...Object.entries(view.seo).map(([key, x]) => ({ page: `${c.id} ${key}`, title: x.title })));
     if (prod.ics) {
       const dir = path.join(out, "..", "competitions", c.id);
       fs.mkdirSync(dir, { recursive: true });
@@ -328,6 +351,12 @@ for (const c of competitions) {
     }
   }
   write(path.join(compsDir, `${c.id}.json`), view);
+}
+{
+  const seen = new Map<string, string[]>();
+  for (const { page, title } of seoTitles) seen.set(title, [...(seen.get(title) ?? []), page]);
+  const dup = [...seen.entries()].filter(([, pages]) => pages.length > 1);
+  if (dup.length) console.log(`::warning::Titres de compétition en double : ${dup.map(([t, p]) => `« ${t} » (${p.join(", ")})`).join(" | ")}`);
 }
 const compIndex: CompetitionIndex = {
   generatedAt: new Date().toISOString(),
@@ -341,22 +370,52 @@ const compIndex: CompetitionIndex = {
 };
 write(path.join(compsDir, "index.json"), compIndex);
 
-// Chemins pour sitemap.php (les riders y sont ajoutés depuis l'index, donc toujours à jour).
-write(path.join(out, "sitemap-paths.json"), {
+// Sitemaps (servis par sitemap.php) : une section par type de page, avec la date de dernière modification
+// réelle (dernière édition Notion derrière la page, pipeline : updated-at.json) et les images principales.
+const updatedAt: { riders?: Record<string, string>; competitions?: Record<string, string> } = (() => {
+  try { return JSON.parse(fs.readFileSync(path.join(process.cwd(), "data/notion/updated-at.json"), "utf8")); } catch { return {}; }
+})();
+const day = (iso: string | undefined) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.replace(/\.\d+(?=Z|[+-]\d{2}:?\d{2}$)/, "") : undefined);
+const latest = (dates: (string | undefined)[]) => dates.filter((d): d is string => !!d).sort().at(-1);
+const strip = (src: string | undefined | null) => (src ? src.replace(/^https?:\/\/[^/]+/, "") : undefined);
+const allRiders = [...riders, ...winterRiders];
+const riderDate = (slug: string) => day(updatedAt.riders?.[slug]);
+const compDate = (id: string) => day(updatedAt.competitions?.[id]);
+const ridersLatest = latest(allRiders.map((r) => riderDate(r.slug)));
+const compsLatest = latest(getCompetitions().map((c) => compDate(c.id)));
+const siteLatest = latest([ridersLatest, compsLatest]);
+const entry = (p: string, lastmod?: string, images: (string | undefined | null)[] = []): SitemapEntry => {
+  const imgs = [...new Set(images.map(strip).filter((x): x is string => !!x))];
+  return { path: p, ...(lastmod && { lastmod }), ...(imgs.length && { images: imgs }) };
+};
+const GUIDES = ["en", "fr", "de", "es", "it", "pt", "nl", "pl", "ja", "zh-cn"];
+const sitemap: { site: string; generatedAt: string; sections: Record<SitemapSection, SitemapEntry[]> } = {
   site: SITE_URL,
-  static: [
-    "/", "/riders", "/standings", "/competitions", "/equipment", "/brands", "/compare", "/contact",
-    "/about", "/methodology", "/data-license", "/affiliate-disclosure", "/privacy",
-    ...getCategories().map((c) => `/equipment/${c.slug}`),
-    ...getCompetitions().flatMap((c) => {
-      const prod = prodPages(c.id);
-      if (!prod) return [`/competitions/${c.id}`, `/competitions/${c.id}/standings`, ...getRounds(c).map((x) => `/competitions/${c.id}/rounds/${x.slug}`)];
-      return [`/competitions/${c.id}`, `/competitions/${c.id}/riders`, ...(prod.pages.standings ? [`/competitions/${c.id}/standings`] : []), ...prod.pages.roundOrder.map((slug) => `/competitions/${c.id}/rounds/${slug}`)];
+  generatedAt: new Date().toISOString(),
+  sections: {
+    // Hubs datés par leurs données ; pages éditoriales sans date (le code ne dit pas quand leur texte a changé).
+    pages: [
+      entry("/", siteLatest), entry("/riders", ridersLatest), entry("/standings", siteLatest), entry("/competitions", compsLatest),
+      entry("/equipment", ridersLatest), entry("/brands", ridersLatest), entry("/compare", ridersLatest),
+      ...["/about", "/methodology", "/data-license", "/affiliate-disclosure", "/privacy", "/contact"].map((p) => entry(p)),
+    ],
+    riders: allRiders.map((r) => entry(`/riders/${r.slug}`, riderDate(r.slug), [
+      imageSet(`/img/riders-action/${r.slug}.webp`, 900, 900, true)?.src, imageSet(`/img/riders/${r.slug}.webp`, 400, 400, true)?.src,
+    ])),
+    competitions: getCompetitions().flatMap((c) => {
+      const d = compDate(c.id), prod = prodPages(c.id), base = `/competitions/${c.id}`;
+      const paths = prod
+        ? [base, `${base}/riders`, ...(prod.pages.standings ? [`${base}/standings`] : []), ...prod.pages.roundOrder.map((slug) => `${base}/rounds/${slug}`)]
+        : [base, `${base}/standings`, ...getRounds(c).map((x) => `${base}/rounds/${x.slug}`)];
+      return paths.map((p, i) => entry(p, d, i === 0 ? [c.logo?.src] : []));
     }),
-  ],
-  riders: [...riders, ...winterRiders].map((r) => `/riders/${r.slug}`),
-  guides: ["en", "fr", "de", "es", "it", "pt", "nl", "pl", "ja", "zh-cn"].map((l) => `/guides/${l}`),
-});
+    // Une catégorie change quand le matériel d'un de ses riders change.
+    equipment: getCategories().map((cat) => entry(`/equipment/${cat.slug}`, latest(allRiders
+      .filter((r) => r.equipment.some((e) => categorySlug(e.category) === cat.slug)).map((r) => riderDate(r.slug))))),
+    guides: GUIDES.map((l) => entry(`/guides/${l}`)),
+  },
+};
+write(path.join(out, "sitemap-paths.json"), sitemap);
 console.log(`export-data: ${riders.length} riders, ${competitions.length} competitions -> ${out}`);
 console.log(`export-data teams: ${diag.withTeam}/${diag.riders} riders VTT avec team (historique Notion: ${diag.withHistory}), ${diag.noEquipment} sans équipement dont ${diag.noEquipmentWithTeam} avec team, vélo de team affiché: ${diag.teamBike}`);
 console.log(`export-data winter: ${winterRiders.length} riders ski/snowboard, ${diag.winterPages} fiches de la prod`);

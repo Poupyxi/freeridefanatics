@@ -61,8 +61,9 @@ RewriteRule ^competitions/([a-z0-9]+(?:-[a-z0-9]+)*)/riders$ /competition.php?id
 RewriteRule ^competitions/([a-z0-9]+(?:-[a-z0-9]+)*)/rounds/([a-z0-9]+(?:-[a-z0-9]+)*)$ /competition.php?id=$1&view=rounds&round=$2 [L,QSA]
 # Internal PHP helper is never served directly.
 RewriteRule ^_rf\.php$ - [R=404,L]
-# Dynamic sitemap (riders come from data/riders/index.json).
+# Sitemaps (sitemap.php): index at /sitemap.xml, one sitemap per page type.
 RewriteRule ^sitemap\.xml$ /sitemap.php [L]
+RewriteRule ^sitemap-(pages|riders|competitions|equipment|guides)\.xml$ /sitemap.php?part=$1 [L]
 # Equipment category with no product left in Notion (page not generated): back to the directory.
 RewriteCond %{REQUEST_FILENAME}.html !-f
 RewriteRule ^equipment/[a-z0-9-]+$ https://ridersfanatics.com/equipment [R=302,L,NE]

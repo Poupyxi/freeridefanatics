@@ -225,6 +225,53 @@ class Notion:
         return self.query(source_id)
 
 
+def last_edited(*pages) -> str | None:
+    """Latest Notion ``last_edited_time`` (ISO 8601, UTC) among the given pages."""
+    stamps = [page.get("last_edited_time") for page in pages if isinstance(page, dict)]
+    stamps = [stamp for stamp in stamps if isinstance(stamp, str) and stamp]
+    return max(stamps) if stamps else None
+
+
+def content_dates(pages, event_seasons, race_seasons):
+    """Last Notion edit behind each rider page and each season, by Notion page id.
+
+    Only used for the sitemap ``lastmod``: kept out of riders.json and
+    competitions.json so that an edit which changes nothing on the site never
+    changes the data hash compared by the deploy workflows.
+    """
+    riders = {}
+    seasons = {}
+
+    def bump(target, key, stamp):
+        if key and stamp and stamp > target.get(key, ""):
+            target[key] = stamp
+
+    for item in pages["riders"]:
+        bump(riders, page_id(item.get("id")), last_edited(item))
+    equipment_by_id = {page_id(item.get("id")): item for item in pages["equipment"]}
+    for item in pages["equipment_links"]:
+        products = [equipment_by_id.get(product_id) for product_id in list_value(item, "Equipments")]
+        stamp = last_edited(item, *products)
+        for rider_id in list_value(item, "🚻 Riders"):
+            bump(riders, rider_id, stamp)
+    for item in pages.get("team_links") or []:
+        for rider_id in list_value(item, "🚻 Riders", "Riders", "Rider"):
+            bump(riders, rider_id, last_edited(item))
+    for item in pages["seasons"]:
+        bump(seasons, page_id(item.get("id")), last_edited(item))
+    for item in pages["events"]:
+        bump(seasons, event_seasons.get(page_id(item.get("id"))), last_edited(item))
+    for item in pages["races"]:
+        bump(seasons, race_seasons.get(page_id(item.get("id"))), last_edited(item))
+    for item in pages["scoring"]:
+        stamp = last_edited(item)
+        for race_id in list_value(item, "🏁 Race"):
+            bump(seasons, race_seasons.get(race_id), stamp)
+        for rider_id in list_value(item, "🚻 Riders"):
+            bump(riders, rider_id, stamp)
+    return riders, seasons
+
+
 def prop(page, name):
     return (page.get("properties") or {}).get(name) or {}
 
@@ -825,6 +872,17 @@ def export(client: Notion):
                 "competition": seasons[season_id]["name"],
             }
 
+    # Season of every race (downhill or not), for the sitemap lastmod only.
+    race_seasons = {}
+    for item in pages["races"]:
+        race_id = page_id(item.get("id"))
+        event_ids = list_value(item, "🏆 Event ")
+        base_event_id = next((identifier for identifier in event_ids if identifier in events), None)
+        event_id = race_stage_ids.get(race_id, base_event_id)
+        season_id = event_seasons.get(event_id) or event_seasons.get(base_event_id)
+        if race_id and season_id:
+            race_seasons[race_id] = season_id
+
     # Participation is independent from a timed/point-scoring result. This is
     # especially important for invitational seasons whose entry list can be
     # complete in Notion before timing and placings are published.
@@ -987,6 +1045,7 @@ def export(client: Notion):
                         winter_equipment_by_rider.setdefault(rider_id, []).append(normalized)
 
     riders = []
+    rider_slugs = {}
     for item in pages["riders"]:
         identifier = page_id(item.get("id"))
         name = scalar_value(item, "First Name") or ""
@@ -1063,6 +1122,7 @@ def export(client: Notion):
         frame = next((part for part in rider["equipment"] if part.get("category") == "Frame"), None)
         if frame:
             rider["bike"] = {"brand": frame.get("brand") or "", "model": frame.get("model_detail") or ""}
+        rider_slugs[identifier] = public_slug
         riders.append(rider)
 
     # Imports can leave two Notion rider pages for the same athlete (usually an
@@ -1144,11 +1204,22 @@ def export(client: Notion):
         "unavailable_reason": team_links_unavailable_reason,
         **team_link_health,
     }
+    rider_edits, season_edits = content_dates(pages, event_seasons, race_seasons)
+    updated_at = {"riders": {}, "competitions": {}}
+    for identifier, slug in rider_slugs.items():
+        stamp = rider_edits.get(identifier)
+        if stamp and stamp > updated_at["riders"].get(slug, ""):
+            updated_at["riders"][slug] = stamp
+    for series in competition_catalog["series"]:
+        stamp = season_edits.get(series.get("notion_page_id"))
+        if stamp:
+            updated_at["competitions"][series["id"]] = stamp
     return (
         riders,
         competition_catalog,
         {name: len(items) for name, items in pages.items()},
         team_assignments,
+        updated_at,
     )
 
 
@@ -1157,12 +1228,15 @@ def main():
     parser.add_argument("--output", type=Path, default=ROOT / "data" / "notion" / "riders.json")
     parser.add_argument("--competitions-output", type=Path, default=ROOT / "data" / "notion" / "competitions.json")
     parser.add_argument("--metadata", type=Path, default=ROOT / "data" / "notion" / "sync-metadata.json")
+    # Last Notion edit per rider and competition (sitemap lastmod). A separate file:
+    # riders.json and competitions.json stay byte-identical when nothing visible changed.
+    parser.add_argument("--updated-at", type=Path, default=ROOT / "data" / "notion" / "updated-at.json")
     args = parser.parse_args()
     token = os.environ.get("NOTION_TOKEN", "").strip()
     if not token:
         raise SystemExit("NOTION_TOKEN is required")
 
-    riders, competitions, counts, team_assignments = export(Notion(token))
+    riders, competitions, counts, team_assignments, updated_at = export(Notion(token))
     serialized = json.dumps(riders, ensure_ascii=False, indent=2) + "\n"
     digest = hashlib.sha256(serialized.encode("utf-8")).hexdigest()
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -1173,6 +1247,8 @@ def main():
         json.dumps(competitions, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+    args.updated_at.parent.mkdir(parents=True, exist_ok=True)
+    args.updated_at.write_text(json.dumps(updated_at, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     args.metadata.write_text(json.dumps({
         "source": "notion-read-only",
         "profile_data_source": "notion-only",

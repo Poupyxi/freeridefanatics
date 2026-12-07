@@ -71,6 +71,10 @@ function rf_render(string $shellFile, array $values, mixed $ld, mixed $data, str
         rf_not_found();
     }
 
+    // Next rend absolue une URL d'image de métadonnées (metadataBase) : « https://site/__RF_IMAGE__ ». Le jeton
+    // reçoit déjà une URL absolue : on retire l'hôte ajouté par Next pour ne pas l'avoir deux fois.
+    $html = (string) preg_replace('#https?://[A-Za-z0-9.:\[\]-]+/__RF_IMAGE__#', '__RF_IMAGE__', $html);
+
     $flight = [];
     foreach ($values as $token => $raw) {
         $flight[$token] = rf_flight_escape($raw);

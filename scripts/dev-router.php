@@ -1,6 +1,6 @@
 <?php
 // Serveur de développement local : `npm run serve` (php -S). Reproduit les règles de public/.htaccess :
-// URLs propres, /riders/<slug> -> rider.php, /competitions/... -> competition.php, sitemap.xml -> sitemap.php.
+// URLs propres, /riders/<slug> -> rider.php, /competitions/... -> competition.php, sitemap(-<section>).xml -> sitemap.php.
 // Ne sert qu'en local ; la production utilise Apache + .htaccess.
 $root = realpath(__DIR__ . '/../out');
 if ($root === false) { http_response_code(500); echo "Le dossier out/ n'existe pas : lancez d'abord `npm run build`.\n"; return true; }
@@ -13,6 +13,7 @@ if (preg_match("#^/competitions/(?!template$)($slug)$#", $path, $m)) { $_GET['id
 if (preg_match("#^/competitions/($slug)/standings$#", $path, $m)) { $_GET += ['id' => $m[1], 'view' => 'standings']; require $root . '/competition.php'; return true; }
 if (preg_match("#^/competitions/($slug)/rounds/($slug)$#", $path, $m)) { $_GET += ['id' => $m[1], 'view' => 'rounds', 'round' => $m[2]]; require $root . '/competition.php'; return true; }
 if ($path === '/sitemap.xml') { require $root . '/sitemap.php'; return true; }
+if (preg_match('#^/sitemap-(pages|riders|competitions|equipment|guides)\.xml$#', $path, $m)) { $_GET['part'] = $m[1]; require $root . '/sitemap.php'; return true; }
 if (preg_match('#(^|/)(_rf\.php|\.)#', $path)) { http_response_code(404); echo 'Not found'; return true; } // fichiers internes
 
 $types = ['html' => 'text/html; charset=utf-8', 'js' => 'text/javascript', 'css' => 'text/css', 'json' => 'application/json', 'webp' => 'image/webp',

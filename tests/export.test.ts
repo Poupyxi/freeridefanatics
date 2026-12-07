@@ -32,9 +32,20 @@ describe("export des données (un JSON par rider, aucune page)", () => {
   it("les slugs sont sûrs (utilisés dans l'URL et le chemin du fichier)", () => {
     for (const row of read("riders/index.json").riders) expect(row.slug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
   });
-  it("le sitemap référence les riders", () => {
+  it("le sitemap est découpé par type de page, avec des dates et des images valides", () => {
     const s = read("sitemap-paths.json");
-    expect(s.riders).toContain("/riders/loic-bruni");
-    expect(s.static).toContain("/standings");
+    expect(Object.keys(s.sections)).toEqual(["pages", "riders", "competitions", "equipment", "guides"]);
+    const paths = (k: string) => s.sections[k].map((e: { path: string }) => e.path);
+    expect(paths("riders")).toContain("/riders/loic-bruni");
+    expect(paths("pages")).toContain("/standings");
+    expect(paths("competitions").length).toBeGreaterThan(1);
+    expect(paths("guides")).toContain("/guides/zh-cn");
+    const all = Object.values(s.sections).flat() as { path: string; lastmod?: string; images?: string[] }[];
+    expect(new Set(all.map((e) => e.path)).size).toBe(all.length);
+    for (const e of all) {
+      expect(e.path).toMatch(/^\/[a-z0-9/-]*$/);
+      if (e.lastmod) expect(e.lastmod).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$/);
+      for (const src of e.images ?? []) expect(src).toMatch(/^\/img\//);
+    }
   });
 });

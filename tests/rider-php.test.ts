@@ -8,11 +8,12 @@ const hasPhp = spawnSync("php", ["-v"]).status === 0;
 // RF_SITE_URL (posé en CI) remplace l'hôte de la requête : on le retire pour tester l'hôte simulé.
 const { RF_SITE_URL: _ignored, ...phpEnv } = process.env; // eslint-disable-line @typescript-eslint/no-unused-vars
 
-/** Coquille minimale imitant la sortie Next : jetons dans <title>/<meta> ET dans le flux self.__next_f. */
+/** Coquille minimale imitant la sortie Next : jetons dans <title>/<meta> ET dans le flux self.__next_f.
+ *  Comme Next (metadataBase), l'URL de l'image est préfixée par l'hôte : rider.php ne doit pas le doubler. */
 function shell() {
   const row = '1f:[["$","title","0",{"children":"__RF_TITLE__"}],["$","meta","1",{"name":"description","content":"__RF_DESCRIPTION__"}]]\n';
   const flight = JSON.stringify([1, row]);
-  return `<!doctype html><html><head><title>__RF_TITLE__</title><meta name="description" content="__RF_DESCRIPTION__"><link rel="canonical" href="https://x.test/riders/__RF_SLUG__"><meta property="og:image" content="__RF_IMAGE__"></head><body><script>self.__next_f.push(${flight})</script></body></html>`;
+  return `<!doctype html><html><head><title>__RF_TITLE__</title><meta name="description" content="__RF_DESCRIPTION__"><link rel="canonical" href="https://x.test/riders/__RF_SLUG__"><meta property="og:image" content="https://x.test/__RF_IMAGE__"></head><body><script>self.__next_f.push(${flight})</script></body></html>`;
 }
 
 function render(slug: string, rider: Record<string, unknown>) {

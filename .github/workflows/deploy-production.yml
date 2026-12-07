@@ -254,7 +254,9 @@ jobs:
           # Download first: `curl | grep -q` fails under pipefail (curl exit 23) once grep
           # stops reading at the first match, which reported a healthy site as broken.
           curl --fail --silent https://ridersfanatics.com/sitemap.xml --output "$RUNNER_TEMP/live-sitemap.xml"
-          grep -q "/riders/$slug" "$RUNNER_TEMP/live-sitemap.xml"
+          grep -q "/sitemap-riders.xml" "$RUNNER_TEMP/live-sitemap.xml"
+          curl --fail --silent https://ridersfanatics.com/sitemap-riders.xml --output "$RUNNER_TEMP/live-sitemap-riders.xml"
+          grep -q "/riders/$slug<" "$RUNNER_TEMP/live-sitemap-riders.xml"
           expected="$(python3 -c 'import json; print(len(json.load(open("pipeline/data/notion/riders.json"))))')"
           live="$(curl --fail --silent "https://ridersfanatics.com/deployment-health.json?run=$GITHUB_RUN_ID" | python3 -c 'import json,sys; print(json.load(sys.stdin)["counts"]["riders"])')"
           test "$expected" = "$live"

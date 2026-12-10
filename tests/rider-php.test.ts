@@ -77,6 +77,16 @@ describe.skipIf(!hasPhp)("rider.php", () => {
       expect(out).toContain("Not found");
     }
   });
+  it("renvoie en 301 une ancienne adresse dont Notion a changé l'ordre du nom", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rf-php-"));
+    fs.mkdirSync(path.join(dir, "data/riders"), { recursive: true });
+    for (const f of ["rider.php", "_rf.php"]) fs.copyFileSync(path.resolve(__dirname, "../public", f), path.join(dir, f));
+    fs.writeFileSync(path.join(dir, "data/riders/castellanos-liberal-daniel.json"), JSON.stringify(rider("D")));
+    const status = (slug: string) => execFileSync("php", ["-r", `$_GET['slug']=${JSON.stringify(slug)}; $_SERVER['HTTP_HOST']='x.test'; register_shutdown_function(function () { echo '|', http_response_code(); }); require 'rider.php';`], { cwd: dir, env: phpEnv }).toString();
+    expect(status("daniel-castellanos-liberal")).toBe("|301");
+    expect(status("liberal-daniel-castellanos")).toBe("|301");
+    expect(status("someone-else")).toMatch(/Not found.*\|404$/s);
+  });
 });
 
 describe.skipIf(!hasPhp)("competition.php", () => {

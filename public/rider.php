@@ -16,6 +16,18 @@ if (!is_string($slug) || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) || i
 }
 
 $file = __DIR__ . '/data/riders/' . $slug . '.json';
+if (!is_file($file)) {
+    // Notion a changé l'ordre du nom de certains riders (« gonzalo-gajdosech » est devenu « gajdosech-gonzalo ») :
+    // l'ancienne adresse, encore connue de Google, renvoie en 301 vers la fiche actuelle au lieu d'un 404.
+    $parts = explode('-', $slug);
+    for ($k = 1; $k < count($parts); $k++) {
+        $moved = implode('-', array_merge(array_slice($parts, $k), array_slice($parts, 0, $k)));
+        if (is_file(__DIR__ . '/data/riders/' . $moved . '.json')) {
+            header('Location: ' . rf_site() . '/riders/' . $moved, true, 301);
+            exit;
+        }
+    }
+}
 $json = is_file($file) ? file_get_contents($file) : false;
 $rider = is_string($json) ? json_decode($json, true) : null;
 if (!is_array($rider) || !isset($rider['seo']['title'], $rider['seo']['description'])) {

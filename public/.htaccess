@@ -27,9 +27,16 @@ RewriteRule ^competitions/uci-mtb-world-cup-dh-2026/rounds/leogang-austria-june\
 RewriteRule ^competitions/uci-mtb-world-cup-dh-2026/rounds/switzerland-june\.html$ /competitions/uci-mtb-world-cup-dh-2026/rounds/lenzerheide [R=301,L,NE]
 RewriteRule ^competitions/uci-mtb-world-cup-dh-2026/rounds/la-thuile-italy-july\.html$ /competitions/uci-mtb-world-cup-dh-2026/rounds/la-thuile [R=301,L,NE]
 RewriteRule ^competitions/uci-mtb-world-cup-dh-2026/rounds/andorra-july\.html$ /competitions/uci-mtb-world-cup-dh-2026/rounds/pal-arinsal [R=301,L,NE]
-# Cerro Abajo is now an event within the Red Bull 2026 parent season.
-RewriteRule ^competitions/red-bull-cerro-abajo-2026\.html$ /competitions/redbull-2026/rounds/cerroabajo-2026 [R=301,L,NE]
-RewriteRule ^competitions/red-bull-cerro-abajo-2026/.*$ /competitions/redbull-2026/rounds/cerroabajo-2026 [R=301,L,NE]
+# Red Bull: the former parent season (redbull-2026) and Cerro Abajo slugs are now one competition per event
+# (Search Console listed them as 404). Each old URL goes to the page that holds its content today.
+RewriteRule ^competitions/red-bull-cerro-abajo-2026/rounds/(valparaiso|genova|stuttgart)(?:\.html)?$ /competitions/redbull-cerroabajo-2026/rounds/$1 [R=301,L,NE,QSD]
+RewriteRule ^competitions/(?:red-bull-cerro-abajo-2026|redbull-2026/rounds/cerroabajo-2026)(?:/.*|\.html)?$ /competitions/redbull-cerroabajo-2026 [R=301,L,NE,QSD]
+RewriteRule ^competitions/redbull-2026/rounds/hardline-2026(?:\.html)?$ /competitions/redbull-hardline-2026 [R=301,L,NE,QSD]
+RewriteRule ^competitions/redbull-2026/rounds/rampage-2026(?:\.html)?$ /competitions/redbull-rampage-2026 [R=301,L,NE,QSD]
+RewriteRule ^competitions/redbull-2026(?:/.*|\.html)?$ /competitions [R=301,L,NE,QSD]
+RewriteRule ^competitions/beyondgravity(?:/.*|\.html)?$ /competitions/beyondgravity-2027 [R=301,L,NE,QSD]
+# Rider renamed in Notion with a shorter first name (other name-order changes are handled by rider.php).
+RewriteRule ^riders/chris-hauser(?:\.html)?$ /riders/hauser-christian [R=301,L,NE,QSD]
 # Retire the old crawlable rider filters while preserving the selected view
 # for visitors (the grid now reads ?filter=men|women).
 RewriteCond %{QUERY_STRING} (^|&)filter=Men(?:\+|%20)Elite(?:&|$) [NC]
@@ -61,8 +68,9 @@ RewriteRule ^competitions/([a-z0-9]+(?:-[a-z0-9]+)*)/riders$ /competition.php?id
 RewriteRule ^competitions/([a-z0-9]+(?:-[a-z0-9]+)*)/rounds/([a-z0-9]+(?:-[a-z0-9]+)*)$ /competition.php?id=$1&view=rounds&round=$2 [L,QSA]
 # Internal PHP helper is never served directly.
 RewriteRule ^_rf\.php$ - [R=404,L]
-# Dynamic sitemap (riders come from data/riders/index.json).
+# Sitemaps (sitemap.php): index at /sitemap.xml, one sitemap per page type.
 RewriteRule ^sitemap\.xml$ /sitemap.php [L]
+RewriteRule ^sitemap-(pages|riders|competitions|equipment|guides)\.xml$ /sitemap.php?part=$1 [L]
 # Equipment category with no product left in Notion (page not generated): back to the directory.
 RewriteCond %{REQUEST_FILENAME}.html !-f
 RewriteRule ^equipment/[a-z0-9-]+$ https://ridersfanatics.com/equipment [R=302,L,NE]

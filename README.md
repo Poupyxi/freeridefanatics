@@ -42,8 +42,17 @@ il ne sert qu'aux helpers importés par `import_images.py` (slugs d'équipement)
 `rider.php` / `competition.php`, qui lisent `data/riders/<slug>.json` / `data/competitions/<id>.json`, remplissent la coquille
 (`riders/template.html`, `competitions/template.html` : titre, description, canonical, Open Graph, JSON-LD) et injectent les données.
 Logique commune dans `_rf.php` (inaccessible directement). `/riders`, `/competitions` et `/standings` lisent les index JSON.
-Ajouter un rider dans Notion = un JSON de plus après la synchro, sans rebuild du site. `sitemap.php` liste les riders
-depuis `data/riders/index.json`. Un rider inconnu renvoie un vrai 404.
+Ajouter un rider dans Notion = un JSON de plus après la synchro, sans rebuild du site. Un rider inconnu renvoie un vrai 404.
+
+## Sitemaps
+`/sitemap.xml` est un **index** : un sitemap par type de page (`/sitemap-pages.xml`, `-riders`, `-competitions`, `-equipment`,
+`-guides`), servis par `sitemap.php` depuis `data/sitemap-paths.json` (écrit par `scripts/export-data.ts`, même export que les
+JSON des pages). Chaque URL porte sa `lastmod` réelle : la dernière édition Notion derrière la page (fiche rider, résultats,
+liens d'équipement et de team ; saison, événements, manches et résultats d'une compétition), que `sync_notion.py` écrit dans
+`data/notion/updated-at.json`, **à part** de `riders.json` / `competitions.json` pour ne pas changer l'empreinte des données
+comparée par les déploiements. Les hubs (`/`, `/riders`, `/competitions`…) prennent la date la plus récente de leurs données ;
+les pages éditoriales n'ont pas de date. Images déclarées : photos des riders, logos des compétitions. Dans Search Console,
+soumettre seulement `/sitemap.xml` : la couverture s'affiche ensuite par sitemap, donc par type de page.
 
 ## Navigation, cache et mesure
 - Riders : la liste et la fiche partagent `components/riders/RidersApp.tsx` ; un clic simple ouvre la fiche sans rechargement

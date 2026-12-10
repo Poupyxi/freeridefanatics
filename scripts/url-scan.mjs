@@ -33,8 +33,13 @@ async function get(base, p, headers = {}) {
   }
 }
 
-const sitemap = await (await fetch(PROD + "/sitemap.xml")).text();
-const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace(PROD, ""));
+// /sitemap.xml est un index de sitemaps (un par type de page) ; l'ancien format était un seul <urlset>.
+const locs = (xml) => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+const root = await (await fetch(PROD + "/sitemap.xml")).text();
+const pages = root.includes("<sitemapindex")
+  ? (await Promise.all(locs(root).map(async (u) => locs(await (await fetch(u)).text())))).flat()
+  : locs(root);
+const urls = pages.map((u) => u.replace(PROD, ""));
 const rows = [];
 let next = 0;
 await Promise.all(Array.from({ length: 6 }, async () => {

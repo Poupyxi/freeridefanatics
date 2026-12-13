@@ -53,6 +53,12 @@ RewriteRule ^winter/(riders|equipment|competitions)/(.+?)(?:\.html)?$ https://ri
 # Advertising page is not part of the Next.js site: the contact page takes those requests.
 RewriteRule ^advertise(?:\.html)?$ https://ridersfanatics.com/contact [R=301,L,NE]
 
+# Scraping libraries, headless browsers and AI crawlers (robots.txt also asks them to stay out): 403 everywhere.
+# curl and wget stay allowed (deployment checks use curl); the per-IP guard limits them on protected pages.
+RewriteCond %{REQUEST_URI} !^/robots\.txt$
+RewriteCond %{HTTP_USER_AGENT} (python-requests|python-urllib|python-httpx|aiohttp|scrapy|go-http-client|node-fetch|axios/|undici|okhttp|java/|apache-httpclient|libwww-perl|httpclient|headlesschrome|phantomjs|puppeteer|playwright|selenium|colly|crawler4j|bytespider|gptbot|claudebot|anthropic-ai|ccbot|meta-externalagent|facebookbot|amazonbot|applebot-extended|cohere-ai|diffbot|imagesiftbot|omgili|timpibot|perplexitybot|youbot|ai2bot|dataforseobot) [NC]
+RewriteRule ^ - [F,L]
+
 # --- Next.js static export: clean URLs -------------------------------------
 # Old *.html URLs -> 301 to the clean URL (404.html excluded).
 RewriteCond %{THE_REQUEST} \s/+(?!404\.html)([^?\s]+?)\.html[\s?]
@@ -67,13 +73,20 @@ RewriteRule ^competitions/([a-z0-9]+(?:-[a-z0-9]+)*)/standings$ /competition.php
 RewriteRule ^competitions/([a-z0-9]+(?:-[a-z0-9]+)*)/riders$ /competition.php?id=$1&view=riders [L,QSA]
 RewriteRule ^competitions/([a-z0-9]+(?:-[a-z0-9]+)*)/rounds/([a-z0-9]+(?:-[a-z0-9]+)*)$ /competition.php?id=$1&view=rounds&round=$2 [L,QSA]
 # Internal PHP helper is never served directly.
-RewriteRule ^_rf\.php$ - [R=404,L]
+RewriteRule ^_(?:rf|guard)\.php$ - [R=404,L]
 # Sitemaps (sitemap.php): index at /sitemap.xml, one sitemap per page type.
 RewriteRule ^sitemap\.xml$ /sitemap.php [L]
 RewriteRule ^sitemap-(pages|riders|competitions|equipment|guides)\.xml$ /sitemap.php?part=$1 [L]
 # Equipment category with no product left in Notion (page not generated): back to the directory.
 RewriteCond %{REQUEST_FILENAME}.html !-f
 RewriteRule ^equipment/[a-z0-9-]+$ https://ridersfanatics.com/equipment [R=302,L,NE]
+# Anti-scraping guard (guard.php + _guard.php): per-IP limits on rider data and equipment pages,
+# verified search engines exempt. /hp/ is a honeypot link, disallowed in robots.txt: opening it bans the IP.
+RewriteRule ^hp/ /guard.php?trap=1 [L,QSD]
+RewriteRule ^data/riders/(?!index\.json$)([a-z0-9]+(?:-[a-z0-9]+)*\.json)$ /guard.php?f=data/riders/$1 [L,QSD]
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME}.html -f
+RewriteRule ^(equipment(?:/[^/]+)*)$ /guard.php?f=$1 [L,QSD,B]
 # Serve /path from /path.html
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME}.html -f

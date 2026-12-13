@@ -37,6 +37,8 @@ for (const [device, viewport] of Object.entries(viewports)) {
   for (const [site, base] of [["prod", PROD], ["preprod", PRE]]) {
     for (const [name, prodPath, prePath, season] of pages) {
       const context = await browser.newContext({
+        // Le .htaccess refuse « HeadlessChrome » (outils de scraping) : user-agent de navigateur ordinaire.
+        userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 rf-visual-check",
         viewport, isMobile: device === "mobile", hasTouch: device === "mobile",
         ...(site === "preprod" ? { httpCredentials: { username: process.env.PREPROD_BASIC_USER, password: process.env.PREPROD_BASIC_PASSWORD } } : {}),
       });

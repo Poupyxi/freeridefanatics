@@ -20,7 +20,7 @@ function render(slug: string, rider: Record<string, unknown>) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rf-php-"));
   fs.mkdirSync(path.join(dir, "riders"), { recursive: true });
   fs.mkdirSync(path.join(dir, "data/riders"), { recursive: true });
-  for (const f of ["rider.php", "_rf.php"]) fs.copyFileSync(path.resolve(__dirname, "../public", f), path.join(dir, f));
+  for (const f of ["rider.php", "_rf.php", "_guard.php"]) fs.copyFileSync(path.resolve(__dirname, "../public", f), path.join(dir, f));
   fs.writeFileSync(path.join(dir, "riders/template.html"), shell());
   fs.writeFileSync(path.join(dir, "data/riders", `${slug}.json`), JSON.stringify(rider));
   const code = `$_GET['slug']=${JSON.stringify(slug)}; $_SERVER['HTTP_HOST']='x.test'; $_SERVER['HTTPS']='on'; require ${JSON.stringify(path.join(dir, "rider.php"))};`;
@@ -69,7 +69,7 @@ describe.skipIf(!hasPhp)("rider.php", () => {
   });
   it("répond 404 pour un slug inconnu ou invalide", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rf-php-"));
-    for (const f of ["rider.php", "_rf.php"]) fs.copyFileSync(path.resolve(__dirname, "../public", f), path.join(dir, f));
+    for (const f of ["rider.php", "_rf.php", "_guard.php"]) fs.copyFileSync(path.resolve(__dirname, "../public", f), path.join(dir, f));
     for (const slug of ["missing", "../etc/passwd", "UPPER", "template"]) {
       const code = `$_GET['slug']=${JSON.stringify(slug)}; require 'rider.php'; echo http_response_code();`;
       // php-cli ne positionne pas le code de réponse : on vérifie surtout l'absence de fuite de contenu
@@ -80,7 +80,7 @@ describe.skipIf(!hasPhp)("rider.php", () => {
   it("renvoie en 301 une ancienne adresse dont Notion a changé l'ordre du nom", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rf-php-"));
     fs.mkdirSync(path.join(dir, "data/riders"), { recursive: true });
-    for (const f of ["rider.php", "_rf.php"]) fs.copyFileSync(path.resolve(__dirname, "../public", f), path.join(dir, f));
+    for (const f of ["rider.php", "_rf.php", "_guard.php"]) fs.copyFileSync(path.resolve(__dirname, "../public", f), path.join(dir, f));
     fs.writeFileSync(path.join(dir, "data/riders/castellanos-liberal-daniel.json"), JSON.stringify(rider("D")));
     const status = (slug: string) => execFileSync("php", ["-r", `$_GET['slug']=${JSON.stringify(slug)}; $_SERVER['HTTP_HOST']='x.test'; register_shutdown_function(function () { echo '|', http_response_code(); }); require 'rider.php';`], { cwd: dir, env: phpEnv }).toString();
     expect(status("daniel-castellanos-liberal")).toBe("|301");

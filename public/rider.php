@@ -9,6 +9,8 @@ declare(strict_types=1);
  */
 define('RF_ENTRY', true);
 require __DIR__ . '/_rf.php';
+require __DIR__ . '/_guard.php';
+rf_guard(); // limite par IP contre l'aspiration fiche par fiche (moteurs de recherche vérifiés exemptés)
 
 $slug = $_GET['slug'] ?? '';
 if (!is_string($slug) || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) || in_array($slug, ['template', 'index'], true)) {

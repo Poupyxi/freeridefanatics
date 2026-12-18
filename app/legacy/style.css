@@ -993,6 +993,7 @@ footer{background:var(--bg); border-top:1px solid var(--line); padding:36px 0;}
 .footer-links{display:flex; gap:24px; flex-wrap:wrap; font-family:var(--mono); font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:var(--ink);}
 .footer-links a:hover{color:var(--orange);}
 .footer-copy{font-family:var(--mono); font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em;}
+.rf-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .footer-updated{
   margin-top:18px;
   padding-top:12px;

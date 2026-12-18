@@ -12,9 +12,13 @@ if (preg_match("#^/riders/(?!template$)($slug)$#", $path, $m)) { $_GET['slug'] =
 if (preg_match("#^/competitions/(?!template$)($slug)$#", $path, $m)) { $_GET['id'] = $m[1]; require $root . '/competition.php'; return true; }
 if (preg_match("#^/competitions/($slug)/standings$#", $path, $m)) { $_GET += ['id' => $m[1], 'view' => 'standings']; require $root . '/competition.php'; return true; }
 if (preg_match("#^/competitions/($slug)/rounds/($slug)$#", $path, $m)) { $_GET += ['id' => $m[1], 'view' => 'rounds', 'round' => $m[2]]; require $root . '/competition.php'; return true; }
+if (str_starts_with($path, '/hp/')) { $_GET['trap'] = '1'; require $root . '/guard.php'; return true; }
+if (preg_match("#^/data/riders/(?!index\\.json$)($slug\\.json)$#", $path, $m) || preg_match('#^/equipment(?:/[^/]+)*$#', $path)) {
+    $_GET['f'] = ltrim($path, '/'); require $root . '/guard.php'; return true;
+}
 if ($path === '/sitemap.xml') { require $root . '/sitemap.php'; return true; }
 if (preg_match('#^/sitemap-(pages|riders|competitions|equipment|guides)\.xml$#', $path, $m)) { $_GET['part'] = $m[1]; require $root . '/sitemap.php'; return true; }
-if (preg_match('#(^|/)(_rf\.php|\.)#', $path)) { http_response_code(404); echo 'Not found'; return true; } // fichiers internes
+if (preg_match('#(^|/)(_rf\.php|_guard\.php|\.)#', $path)) { http_response_code(404); echo 'Not found'; return true; } // fichiers internes
 
 $types = ['html' => 'text/html; charset=utf-8', 'js' => 'text/javascript', 'css' => 'text/css', 'json' => 'application/json', 'webp' => 'image/webp',
           'jpg' => 'image/jpeg', 'png' => 'image/png', 'svg' => 'image/svg+xml', 'txt' => 'text/plain; charset=utf-8', 'xml' => 'application/xml',

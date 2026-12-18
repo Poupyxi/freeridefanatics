@@ -23,9 +23,17 @@ function parse(html) {
   };
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function get(base, p, headers = {}) {
   try {
-    const res = await fetch(base + p, { headers: { "user-agent": "rf-url-scan", ...headers }, redirect: "follow" });
+    // En-têtes de navigateur : la garde anti-scraping (_guard.php) compte alors 1 point par page au lieu de 4.
+    const init = { headers: { "user-agent": "rf-url-scan", accept: "text/html", "accept-language": "en", ...headers }, redirect: "follow" };
+    let res = await fetch(base + p, init);
+    // Limite par IP atteinte sur les fiches riders / équipement : on attend la fenêtre suivante (au plus 3 fois).
+    for (let i = 0; i < 3 && res.status === 429; i++) {
+      await sleep(Math.min(65, Number(res.headers.get("retry-after")) || 30) * 1000);
+      res = await fetch(base + p, init);
+    }
     const html = (res.headers.get("content-type") || "").includes("html") ? await res.text() : "";
     return { status: res.status, final: res.url.replace(base, ""), redirected: res.redirected, ...parse(html) };
   } catch (e) {

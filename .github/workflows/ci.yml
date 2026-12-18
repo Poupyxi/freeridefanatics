@@ -32,7 +32,7 @@ jobs:
         with:
           php-version: "8.3"
       - run: npm ci
-      - run: php -l public/_rf.php && php -l public/rider.php && php -l public/competition.php && php -l public/sitemap.php
+      - run: php -l public/_rf.php && php -l public/_guard.php && php -l public/guard.php && php -l public/rider.php && php -l public/competition.php && php -l public/sitemap.php
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
@@ -44,7 +44,7 @@ jobs:
           test -f out/riders.html
           test -f out/standings.html
           test -f out/riders/template.html
-          test -f out/rider.php && test -f out/competition.php && test -f out/_rf.php && test -f out/sitemap.php
+          test -f out/rider.php && test -f out/competition.php && test -f out/_rf.php && test -f out/_guard.php && test -f out/guard.php && test -f out/sitemap.php
           test -f out/competitions/template.html
           test -s out/data/competitions/index.json
           test -s out/data/riders/index.json

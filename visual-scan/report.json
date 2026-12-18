@@ -1,0 +1,542 @@
+[
+  {
+    "device": "desktop",
+    "site": "prod",
+    "name": "home",
+    "path": "/",
+    "status": 200,
+    "height": 3415,
+    "title": "RidersFanatics | Ski, Snowboard & Bike Downhill"
+  },
+  {
+    "device": "desktop",
+    "site": "prod",
+    "name": "home-winter",
+    "path": "/winter/",
+    "status": 200,
+    "height": 2298,
+    "title": "RidersFanatics | Ski, Snowboard & Bike Downhill"
+  },
+  {
+    "device": "desktop",
+    "site": "prod",
+    "name": "riders",
+    "path": "/riders.html",
+    "status": 200,
+    "height": 42766,
+    "title": "All Riders | RidersFanatics"
+  },
+  {
+    "device": "desktop",
+    "site": "prod",
+    "name": "riders-winter",
+    "path": "/winter/riders.html",
+    "status": 200,
+    "height": 9617,
+    "title": "Ski & Snowboard Riders — RidersFanatics"
+  },
+  {
+    "device": "desktop",
+    "site": "prod",
+    "name": "rider",
+    "path": "/riders/asa-vermette.html",
+    "status": 200,
+    "height": 3340,
+    "title": "Asa Vermette Bike Check 2026: Frameworks DH & Results"
+  },
+  {
+    "device": "desktop",
+    "site": "prod",
+    "name": "competitions",
+    "path": "/competitions.html",
+    "status": 200,
+    "height": 3360,
+    "title": "Competitions | Riders, Standings & Equipment | RidersFanatics"
+  },
+  {
+    "device": "desktop",
+    "site": "prod",
+    "name": "competitions-winter",
+    "path": "/winter/competitions.html",
+    "status": 200,
+    "height": 1992,
+    "title": "Ski & Snowboard Competitions | Riders, Standings & Equipment | RidersFanatics"
+  },
+  {
+    "device": "desktop",
+    "site": "prod",
+    "name": "comp-uci",
+    "path": "/competitions/uci-mtb-world-cup-dh-2026.html",
+    "status": 200,
+    "height": 15999,
+    "title": "UCI Downhill World Cup 2026 | Events & Standings"
+  },
+  {
+    "device": "desktop",
+    "site": "prod",
+    "name": "comp-uci-athletes",
+    "path": "/competitions/uci-mtb-world-cup-dh-2026/riders.html",
+    "status": 200,
+    "height": 33771,
+    "title": "UCI World Series - 2026 Riders | RidersFanatics"
+  },
+  {
+    "device": "desktop",
+    "site": "prod",
+    "name": "comp-uci-round",
+    "path": "/competitions/uci-mtb-world-cup-dh-2026/rounds/leogang.html",
+    "status": 200,
+    "height": 8252,
+    "title": "UCI World Series – Leogang 2026: Results & Rankings | RidersFanatics"
+  },
+  {
+    "device": "desktop",
+    "site": "prod",
+    "name": "comp-hardline",
+    "path": "/competitions/redbull-hardline-2026.html",
+    "status": 200,
+    "height": 2562,
+    "title": "RedBull Hardline 2026: Results & Standings | RidersFanatics"
+  },
+  {
+    "device": "desktop",
+    "site": "prod",
+    "name": "standings",
+    "path": "/standings.html",
+    "status": 200,
+    "height": 13553,
+    "title": "Mountain Bike Standings 2026 | All Competitions | RidersFanatics"
+  },
+  {
+    "device": "desktop",
+    "site": "prod",
+    "name": "equipment",
+    "path": "/equipment.html",
+    "status": 200,
+    "height": 9206,
+    "title": "Professional Downhill Equipment Database | RidersFanatics"
+  },
+  {
+    "device": "desktop",
+    "site": "prod",
+    "name": "compare",
+    "path": "/compare.html",
+    "status": 200,
+    "height": 1535,
+    "title": "Compare Professional Downhill Equipment | RidersFanatics"
+  },
+  {
+    "device": "desktop",
+    "site": "prod",
+    "name": "about",
+    "path": "/about.html",
+    "status": 200,
+    "height": 2566,
+    "title": "About RidersFanatics | RidersFanatics"
+  },
+  {
+    "device": "desktop",
+    "site": "preprod",
+    "name": "home",
+    "path": "/",
+    "status": 200,
+    "height": 3445,
+    "title": "RidersFanatics | Ski, Snowboard & Bike Downhill"
+  },
+  {
+    "device": "desktop",
+    "site": "preprod",
+    "name": "home-winter",
+    "path": "/",
+    "status": 200,
+    "height": 2328,
+    "title": "RidersFanatics | Ski, Snowboard & Bike Downhill"
+  },
+  {
+    "device": "desktop",
+    "site": "preprod",
+    "name": "riders",
+    "path": "/riders",
+    "status": 200,
+    "height": 42796,
+    "title": "All Riders | RidersFanatics"
+  },
+  {
+    "device": "desktop",
+    "site": "preprod",
+    "name": "riders-winter",
+    "path": "/riders",
+    "status": 200,
+    "height": 9647,
+    "title": "Ski & Snowboard Riders — RidersFanatics"
+  },
+  {
+    "device": "desktop",
+    "site": "preprod",
+    "name": "rider",
+    "path": "/riders/asa-vermette",
+    "status": 200,
+    "height": 3370,
+    "title": "Asa Vermette Bike Check 2026: Frameworks DH & Results"
+  },
+  {
+    "device": "desktop",
+    "site": "preprod",
+    "name": "competitions",
+    "path": "/competitions",
+    "status": 200,
+    "height": 3441,
+    "title": "Competitions | Riders, Standings & Equipment | RidersFanatics"
+  },
+  {
+    "device": "desktop",
+    "site": "preprod",
+    "name": "competitions-winter",
+    "path": "/competitions",
+    "status": 200,
+    "height": 2022,
+    "title": "Ski & Snowboard Competitions | Riders, Standings & Equipment | RidersFanatics"
+  },
+  {
+    "device": "desktop",
+    "site": "preprod",
+    "name": "comp-uci",
+    "path": "/competitions/uci-mtb-world-cup-dh-2026",
+    "status": 200,
+    "height": 16029,
+    "title": "UCI Downhill World Cup 2026 | Events & Standings"
+  },
+  {
+    "device": "desktop",
+    "site": "preprod",
+    "name": "comp-uci-athletes",
+    "path": "/competitions/uci-mtb-world-cup-dh-2026/riders",
+    "status": 200,
+    "height": 33801,
+    "title": "UCI World Series - 2026 Riders | RidersFanatics"
+  },
+  {
+    "device": "desktop",
+    "site": "preprod",
+    "name": "comp-uci-round",
+    "path": "/competitions/uci-mtb-world-cup-dh-2026/rounds/leogang",
+    "status": 200,
+    "height": 8282,
+    "title": "UCI World Series – Leogang 2026: Results & Rankings | RidersFanatics"
+  },
+  {
+    "device": "desktop",
+    "site": "preprod",
+    "name": "comp-hardline",
+    "path": "/competitions/redbull-hardline-2026",
+    "status": 200,
+    "height": 2592,
+    "title": "RedBull Hardline 2026: Results & Standings | RidersFanatics"
+  },
+  {
+    "device": "desktop",
+    "site": "preprod",
+    "name": "standings",
+    "path": "/standings",
+    "status": 200,
+    "height": 13583,
+    "title": "Mountain Bike Standings 2026 | All Competitions | RidersFanatics"
+  },
+  {
+    "device": "desktop",
+    "site": "preprod",
+    "name": "equipment",
+    "path": "/equipment",
+    "status": 200,
+    "height": 9236,
+    "title": "Professional Downhill Equipment Database | RidersFanatics"
+  },
+  {
+    "device": "desktop",
+    "site": "preprod",
+    "name": "compare",
+    "path": "/compare",
+    "status": 200,
+    "height": 1565,
+    "title": "Compare Professional Downhill Equipment | RidersFanatics"
+  },
+  {
+    "device": "desktop",
+    "site": "preprod",
+    "name": "about",
+    "path": "/about",
+    "status": 200,
+    "height": 2596,
+    "title": "About RidersFanatics | RidersFanatics"
+  },
+  {
+    "device": "mobile",
+    "site": "prod",
+    "name": "home",
+    "path": "/",
+    "status": 200,
+    "height": 5263,
+    "title": "RidersFanatics | Ski, Snowboard & Bike Downhill"
+  },
+  {
+    "device": "mobile",
+    "site": "prod",
+    "name": "home-winter",
+    "path": "/winter/",
+    "status": 200,
+    "height": 3169,
+    "title": "RidersFanatics | Ski, Snowboard & Bike Downhill"
+  },
+  {
+    "device": "mobile",
+    "site": "prod",
+    "name": "riders",
+    "path": "/riders.html",
+    "status": 200,
+    "height": 176373,
+    "title": "All Riders | RidersFanatics"
+  },
+  {
+    "device": "mobile",
+    "site": "prod",
+    "name": "riders-winter",
+    "path": "/winter/riders.html",
+    "status": 200,
+    "height": 37382,
+    "title": "Ski & Snowboard Riders — RidersFanatics"
+  },
+  {
+    "device": "mobile",
+    "site": "prod",
+    "name": "rider",
+    "path": "/riders/asa-vermette.html",
+    "status": 200,
+    "height": 5122,
+    "title": "Asa Vermette Bike Check 2026: Frameworks DH & Results"
+  },
+  {
+    "device": "mobile",
+    "site": "prod",
+    "name": "competitions",
+    "path": "/competitions.html",
+    "status": 200,
+    "height": 5897,
+    "title": "Competitions | Riders, Standings & Equipment | RidersFanatics"
+  },
+  {
+    "device": "mobile",
+    "site": "prod",
+    "name": "competitions-winter",
+    "path": "/winter/competitions.html",
+    "status": 200,
+    "height": 3334,
+    "title": "Ski & Snowboard Competitions | Riders, Standings & Equipment | RidersFanatics"
+  },
+  {
+    "device": "mobile",
+    "site": "prod",
+    "name": "comp-uci",
+    "path": "/competitions/uci-mtb-world-cup-dh-2026.html",
+    "status": 200,
+    "height": 16432,
+    "title": "UCI Downhill World Cup 2026 | Events & Standings"
+  },
+  {
+    "device": "mobile",
+    "site": "prod",
+    "name": "comp-uci-athletes",
+    "path": "/competitions/uci-mtb-world-cup-dh-2026/riders.html",
+    "status": 200,
+    "height": 138306,
+    "title": "UCI World Series - 2026 Riders | RidersFanatics"
+  },
+  {
+    "device": "mobile",
+    "site": "prod",
+    "name": "comp-uci-round",
+    "path": "/competitions/uci-mtb-world-cup-dh-2026/rounds/leogang.html",
+    "status": 200,
+    "height": 9339,
+    "title": "UCI World Series – Leogang 2026: Results & Rankings | RidersFanatics"
+  },
+  {
+    "device": "mobile",
+    "site": "prod",
+    "name": "comp-hardline",
+    "path": "/competitions/redbull-hardline-2026.html",
+    "status": 200,
+    "height": 3375,
+    "title": "RedBull Hardline 2026: Results & Standings | RidersFanatics"
+  },
+  {
+    "device": "mobile",
+    "site": "prod",
+    "name": "standings",
+    "path": "/standings.html",
+    "status": 200,
+    "height": 18952,
+    "title": "Mountain Bike Standings 2026 | All Competitions | RidersFanatics"
+  },
+  {
+    "device": "mobile",
+    "site": "prod",
+    "name": "equipment",
+    "path": "/equipment.html",
+    "status": 200,
+    "height": 10146,
+    "title": "Professional Downhill Equipment Database | RidersFanatics"
+  },
+  {
+    "device": "mobile",
+    "site": "prod",
+    "name": "compare",
+    "path": "/compare.html",
+    "status": 200,
+    "height": 2098,
+    "title": "Compare Professional Downhill Equipment | RidersFanatics"
+  },
+  {
+    "device": "mobile",
+    "site": "prod",
+    "name": "about",
+    "path": "/about.html",
+    "status": 200,
+    "height": 3882,
+    "title": "About RidersFanatics | RidersFanatics"
+  },
+  {
+    "device": "mobile",
+    "site": "preprod",
+    "name": "home",
+    "path": "/",
+    "status": 200,
+    "height": 5278,
+    "title": "RidersFanatics | Ski, Snowboard & Bike Downhill"
+  },
+  {
+    "device": "mobile",
+    "site": "preprod",
+    "name": "home-winter",
+    "path": "/",
+    "status": 200,
+    "height": 3185,
+    "title": "RidersFanatics | Ski, Snowboard & Bike Downhill"
+  },
+  {
+    "device": "mobile",
+    "site": "preprod",
+    "name": "riders",
+    "path": "/riders",
+    "status": 200,
+    "height": 176403,
+    "title": "All Riders | RidersFanatics"
+  },
+  {
+    "device": "mobile",
+    "site": "preprod",
+    "name": "riders-winter",
+    "path": "/riders",
+    "status": 200,
+    "height": 37412,
+    "title": "Ski & Snowboard Riders — RidersFanatics"
+  },
+  {
+    "device": "mobile",
+    "site": "preprod",
+    "name": "rider",
+    "path": "/riders/asa-vermette",
+    "status": 200,
+    "height": 5104,
+    "title": "Asa Vermette Bike Check 2026: Frameworks DH & Results"
+  },
+  {
+    "device": "mobile",
+    "site": "preprod",
+    "name": "competitions",
+    "path": "/competitions",
+    "status": 200,
+    "height": 5977,
+    "title": "Competitions | Riders, Standings & Equipment | RidersFanatics"
+  },
+  {
+    "device": "mobile",
+    "site": "preprod",
+    "name": "competitions-winter",
+    "path": "/competitions",
+    "status": 200,
+    "height": 3348,
+    "title": "Ski & Snowboard Competitions | Riders, Standings & Equipment | RidersFanatics"
+  },
+  {
+    "device": "mobile",
+    "site": "preprod",
+    "name": "comp-uci",
+    "path": "/competitions/uci-mtb-world-cup-dh-2026",
+    "status": 200,
+    "height": 16462,
+    "title": "UCI Downhill World Cup 2026 | Events & Standings"
+  },
+  {
+    "device": "mobile",
+    "site": "preprod",
+    "name": "comp-uci-athletes",
+    "path": "/competitions/uci-mtb-world-cup-dh-2026/riders",
+    "status": 200,
+    "height": 138336,
+    "title": "UCI World Series - 2026 Riders | RidersFanatics"
+  },
+  {
+    "device": "mobile",
+    "site": "preprod",
+    "name": "comp-uci-round",
+    "path": "/competitions/uci-mtb-world-cup-dh-2026/rounds/leogang",
+    "status": 200,
+    "height": 9369,
+    "title": "UCI World Series – Leogang 2026: Results & Rankings | RidersFanatics"
+  },
+  {
+    "device": "mobile",
+    "site": "preprod",
+    "name": "comp-hardline",
+    "path": "/competitions/redbull-hardline-2026",
+    "status": 200,
+    "height": 3405,
+    "title": "RedBull Hardline 2026: Results & Standings | RidersFanatics"
+  },
+  {
+    "device": "mobile",
+    "site": "preprod",
+    "name": "standings",
+    "path": "/standings",
+    "status": 200,
+    "height": 18982,
+    "title": "Mountain Bike Standings 2026 | All Competitions | RidersFanatics"
+  },
+  {
+    "device": "mobile",
+    "site": "preprod",
+    "name": "equipment",
+    "path": "/equipment",
+    "status": 200,
+    "height": 10176,
+    "title": "Professional Downhill Equipment Database | RidersFanatics"
+  },
+  {
+    "device": "mobile",
+    "site": "preprod",
+    "name": "compare",
+    "path": "/compare",
+    "status": 200,
+    "height": 2128,
+    "title": "Compare Professional Downhill Equipment | RidersFanatics"
+  },
+  {
+    "device": "mobile",
+    "site": "preprod",
+    "name": "about",
+    "path": "/about",
+    "status": 200,
+    "height": 3912,
+    "title": "About RidersFanatics | RidersFanatics"
+  }
+]

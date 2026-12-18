@@ -561,16 +561,19 @@
     // Hub Compétitions : une saison entière (ex. 2027), en image des compétitions suivies ou en calendrier.
     yearHosts.forEach(host=>{
       if(host.querySelector('.competition-year-share-trigger'))return;
-      let payload;
-      try{payload=JSON.parse(host.dataset.yearSharePayload || '');}catch(_){return;}
+      // Le payload est relu au clic : React met à jour l'attribut quand on bascule été/hiver sans
+      // recréer ces boutons (même année des deux côtés), et l'ancien payload partagerait la mauvaise saison.
+      const read=()=>{try{return JSON.parse(host.dataset.yearSharePayload || '');}catch(_){return null;}};
+      const payload=read();
+      if(!payload)return;
       const season=el('button','Share season');season.type='button';
       season.className='ranking-share-trigger competition-year-share-trigger';
       season.setAttribute('aria-label','Share the '+payload.season+' competitions as an image');
-      season.onclick=()=>{data={...payload,shareKind:'season'};open(null,season);};
+      season.onclick=()=>{const current=read();if(!current)return;data={...current,shareKind:'season'};open(null,season);};
       const calendar=el('button','Share calendar');calendar.type='button';
       calendar.className='ranking-share-trigger calendar-trigger';
       calendar.setAttribute('aria-label','Share the '+payload.season+' calendar as an image');
-      calendar.onclick=()=>{data={...payload,shareKind:'year'};open(null,calendar);};
+      calendar.onclick=()=>{const current=read();if(!current)return;data={...current,shareKind:'year'};open(null,calendar);};
       host.append(season,calendar);added.push(season,calendar);
     });
     if(source && data.eventCard){

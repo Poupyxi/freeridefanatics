@@ -22,6 +22,8 @@ const report = [];
 for (const [device, opts] of Object.entries(viewports)) {
   const context = await browser.newContext({
     ...opts,
+    // Le .htaccess refuse « HeadlessChrome » (outils de scraping) : user-agent de navigateur ordinaire.
+    userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 rf-visual-check",
     httpCredentials: { username: process.env.PREPROD_BASIC_USER, password: process.env.PREPROD_BASIC_PASSWORD },
   });
   for (const p of pages) {

@@ -52,7 +52,8 @@ export default function Hub() {
   const yearShare = idx.status === "ready" ? idx.data.yearShare?.[season === "winter" ? "winter" : "summer"] : undefined;
   const sharedYears = sections.filter((x) => yearShare?.[x.year]).map((x) => x.year).join(",");
   const root = useRef<HTMLElement>(null);
-  useEffect(() => (root.current && sharedYears ? mountRankingShare(root.current) : undefined), [sharedYears]);
+  // La saison fait partie de la clé : en passant de l'été à l'hiver avec les mêmes années, les boutons sont remontés.
+  useEffect(() => (root.current && sharedYears ? mountRankingShare(root.current) : undefined), [sharedYears, season]);
   return (
     <section className="section competitions-list" ref={root}>
       <div className="wrap">

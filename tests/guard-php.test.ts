@@ -37,7 +37,8 @@ function request(dir: string, get: Record<string, string>, server: Record<string
 const phpString = (v: string) => `'${v.replace(/[\\']/g, (c) => `\\${c}`)}'`;
 const phpArray = (o: Record<string, string>) => `[${Object.entries(o).map(([k, v]) => `${phpString(k)}=>${phpString(v)}`).join(",")}]`;
 
-describe.skipIf(!hasPhp)("guard.php", () => {
+// Chaque requête lance un processus PHP : plusieurs dizaines par test dépassent les 5 s par défaut sur les runners CI.
+describe.skipIf(!hasPhp)("guard.php", { timeout: 30000 }, () => {
   it("sert la fiche JSON et les pages équipement, refuse le reste", () => {
     const dir = site();
     const json = request(dir, { f: "data/riders/a.json" }, BROWSER);
@@ -66,7 +67,8 @@ describe.skipIf(!hasPhp)("guard.php", () => {
     const other = site();
     const frag = "equipment/chain/__next.!KHNpdGUp.equipment.$d$cat.__PAGE__.txt";
     const prefetch = { ...BROWSER, HTTP_ACCEPT: "*/*", HTTP_SEC_FETCH_MODE: "cors" };
-    for (let i = 0; i < 100; i++) expect(request(other, { f: i % 2 ? frag : "equipment/chain" }, prefetch).status).toBe(200);
+    // 60 requêtes : à 1 point chacune, la limite de 40 par minute aurait bloqué.
+    for (let i = 0; i < 60; i++) expect(request(other, { f: i % 2 ? frag : "equipment/chain" }, prefetch).status).toBe(200);
   });
 
   it("regroupe une plage IPv6 /64", () => {

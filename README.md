@@ -44,6 +44,20 @@ il ne sert qu'aux helpers importés par `import_images.py` (slugs d'équipement)
 Logique commune dans `_rf.php` (inaccessible directement). `/riders`, `/competitions` et `/standings` lisent les index JSON.
 Ajouter un rider dans Notion = un JSON de plus après la synchro, sans rebuild du site. Un rider inconnu renvoie un vrai 404.
 
+## Protection anti-scraping (riders et équipement)
+Sans Cloudflare : tout se joue dans `.htaccess` et en PHP (`_guard.php`, inaccessible directement).
+- **Limite par IP** (par /64 en IPv6) sur les fiches riders (`rider.php`), leurs JSON `data/riders/<slug>.json` et les pages
+  équipement (`/equipment…`, HTML et fragments `.txt` de Next, servis par `guard.php`) : 40 points par minute, 300 par heure,
+  800 par jour, puis 429 avec `Retry-After`. Une page ouverte par un navigateur coûte 1 point, un préchargement du routeur Next
+  0,1, une requête sans en-têtes de navigateur (script, outil) 4. Les compétitions et `data/riders/index.json` ne sont pas limités.
+- **Moteurs de recherche exemptés** seulement après vérification DNS inverse puis directe (Googlebot, Bingbot, Applebot) :
+  un user-agent « Googlebot » seul ne suffit pas.
+- **Lien piège** `/hp/…` (caché dans le pied de page, interdit dans robots.txt) : l'IP qui l'ouvre est bannie 24 h (403).
+- **robots.txt** interdit le site aux robots d'entraînement d'IA, et fiches riders / équipement aux robots de réponse IA ;
+  `.htaccess` renvoie 403 aux bibliothèques de scraping et navigateurs headless connus (curl et wget restent permis).
+- Compteurs : `/home/<compte>/rf-guard/<hôte>/` (hors du dossier publié ; sinon dossier temporaire). Si le stockage échoue, la
+  garde laisse passer. Les scripts Playwright du dépôt envoient un user-agent ordinaire, `url-scan.mjs` attend sur un 429.
+
 ## Sitemaps
 `/sitemap.xml` est un **index** : un sitemap par type de page (`/sitemap-pages.xml`, `-riders`, `-competitions`, `-equipment`,
 `-guides`), servis par `sitemap.php` depuis `data/sitemap-paths.json` (écrit par `scripts/export-data.ts`, même export que les

@@ -49,6 +49,9 @@ export default function SiteFooter() {
         </nav>
         <span className="footer-copy">&copy; {new Date().getFullYear()} RidersFanatics</span>
       </div>
+      {/* Lien piège anti-scraping : invisible, interdit dans robots.txt (les bons robots ne le suivent pas). Une IP qui
+          l'ouvre est bannie 24 h des fiches riders et de l'équipement (public/_guard.php). <a> simple : pas de préchargement. */}
+      <a href="/hp/rider-archive" className="rf-hp" rel="nofollow" tabIndex={-1} aria-hidden="true">Rider archive</a>
       <div className="wrap footer-updated">Last updated <time dateTime={u.iso}>{u.label}</time></div>
     </footer>
   );
